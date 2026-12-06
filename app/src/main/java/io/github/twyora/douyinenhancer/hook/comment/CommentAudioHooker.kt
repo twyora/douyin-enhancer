@@ -10,15 +10,15 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
+import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOnlyQuietly
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeStaticMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.setFieldQuietly
 import io.github.twyora.douyinenhancer.utils.crypto.md5Hex
 import io.github.twyora.douyinenhancer.utils.file.MimeTypeDetector
 import io.github.twyora.douyinenhancer.utils.hook.HookTransaction
-import io.github.twyora.douyinenhancer.utils.reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.invokeMethodOnlyQuietly
-import io.github.twyora.douyinenhancer.utils.reflect.invokeMethodOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.invokeStaticMethodOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.setFieldQuietly
 import java.io.FileInputStream
 import org.json.JSONObject
 

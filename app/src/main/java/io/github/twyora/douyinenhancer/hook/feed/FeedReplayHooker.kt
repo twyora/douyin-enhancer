@@ -6,9 +6,9 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.invokeMethodOnlyQuietly
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOnlyQuietly
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
 
 @HookOnMainProcess
 object FeedReplayHooker : YukiBaseHooker() {
