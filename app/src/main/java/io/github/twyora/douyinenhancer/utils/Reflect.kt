@@ -6,7 +6,6 @@ import com.highcapable.kavaref.extension.classOf
 import com.highcapable.kavaref.extension.toClass as KavaRefExt_toClass
 import com.highcapable.kavaref.resolver.FieldResolver
 import com.highcapable.kavaref.resolver.MethodResolver
-import com.highcapable.yukihookapi.hook.log.YLog
 import kotlin.reflect.KClass
 
 object Reflect {
@@ -97,8 +96,6 @@ object Reflect {
 
     fun <T : Any> Class<T>.resolveMethodOrNull(method: Method): MethodResolver<T>? = runCatching {
         this.resolveMethod(method)
-    }.onFailure {
-        YLog.error("resolve failed: ${this.name}.${method.name}(${method.parameters})", it)
     }.getOrNull()
 
     fun <T : Any> Class<T>.resolveField(field: Field): FieldResolver<T> {
@@ -113,8 +110,6 @@ object Reflect {
 
     fun <T : Any> Class<T>.resolveFieldOrNull(field: Field): FieldResolver<T>? = runCatching {
         this.resolveField(field)
-    }.onFailure {
-        YLog.error("resolve failed: ${this.name}.${field.name}", it)
     }.getOrNull()
 
     fun <T : Any> KClass<T>.resolveMethod(method: Method): MethodResolver<T> = this.java.resolveMethod(method)
@@ -137,8 +132,6 @@ object Reflect {
 
     fun Class<*>.invokeStaticMethodOrNull(method: Method, vararg args: Any?): Any? = runCatching {
         invokeStaticMethod(method, *args)
-    }.onFailure {
-        YLog.error("failed to invoke static method: ${this.name}.${method.name}(${method.parameters})", it)
     }.getOrNull()
 
     @JvmName("invokeStaticMethodTyped")
@@ -153,8 +146,6 @@ object Reflect {
 
     fun KClass<*>.invokeStaticMethodOrNull(method: Method, vararg args: Any?): Any? = runCatching {
         invokeStaticMethod(method, *args)
-    }.onFailure {
-        YLog.error("failed to invoke static method: ${this.java.name}.${method.name}(${method.parameters})", it)
     }.getOrNull()
 
     fun Class<*>.invokeStaticMethodOnly(method: Method, vararg args: Any?) {
@@ -187,8 +178,6 @@ object Reflect {
 
     fun Class<*>.getStaticFieldOrNull(field: Field): Any? = runCatching {
         getStaticField(field)
-    }.onFailure {
-        YLog.error("failed to get static field: ${this.name}.${field.name}", it)
     }.getOrNull()
 
     @JvmName("getStaticFieldTyped")
@@ -201,8 +190,6 @@ object Reflect {
 
     fun KClass<*>.getStaticFieldOrNull(field: Field): Any? = runCatching {
         getStaticField(field)
-    }.onFailure {
-        YLog.error("failed to get static field: ${this.java.name}.${field.name}", it)
     }.getOrNull()
 
     fun Class<*>.setStaticField(field: Field, value: Any?) = this.resolveField(field).set(value)
@@ -210,8 +197,6 @@ object Reflect {
     fun Class<*>.setStaticFieldQuietly(field: Field, value: Any?) {
         runCatching {
             setStaticField(field, value)
-        }.onFailure {
-            YLog.error("failed to set static field: ${this.name}.${field.name}", it)
         }
     }
 
@@ -220,8 +205,6 @@ object Reflect {
     fun KClass<*>.setStaticFieldQuietly(field: Field, value: Any?) {
         runCatching {
             setStaticField(field, value)
-        }.onFailure {
-            YLog.error("failed to set static field: ${this.java.name}.${field.name}", it)
         }
     }
 
@@ -259,8 +242,6 @@ object Reflect {
 
     fun Any.invokeMethodOrNull(method: Method, vararg args: Any?): Any? = runCatching {
         invokeMethod(method, *args)
-    }.onFailure {
-        YLog.error("failed to invoke method: ${this.javaClass.name}.${method.name}(${method.parameters})", it)
     }.getOrNull()
 
     fun Any.invokeMethodOnly(method: Method, vararg args: Any?) {
@@ -283,8 +264,6 @@ object Reflect {
 
     fun Any.getFieldOrNull(field: Field): Any? = runCatching {
         getField(field)
-    }.onFailure {
-        YLog.error("failed to get field: ${this.javaClass.name}.${field.name}", it)
     }.getOrNull()
 
     fun Any.setField(field: Field, value: Any?) = this.resolveField(field).set(value)
@@ -292,8 +271,6 @@ object Reflect {
     fun Any.setFieldQuietly(field: Field, value: Any?) {
         runCatching {
             setField(field, value)
-        }.onFailure {
-            YLog.error("failed to set field: ${this.javaClass.name}.${field.name}", it)
         }
     }
 }
