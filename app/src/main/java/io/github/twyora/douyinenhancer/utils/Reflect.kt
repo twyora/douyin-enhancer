@@ -9,9 +9,14 @@ import com.highcapable.kavaref.resolver.MethodResolver
 import kotlin.reflect.KClass
 
 object Reflect {
+
+    // ---- data classes ----
+
     data class Field(val name: String?)
 
     data class Method(val name: String?, val parameters: List<String>?)
+
+    // ---- type conversion ----
 
     @JvmOverloads
     fun String.toClass(loader: ClassLoader? = null, initialize: Boolean = false): Class<*> {
@@ -77,6 +82,22 @@ object Reflect {
         this.toClasses(loader, initialize)
     }.getOrNull()
 
+    // ---- java class reflection ----
+
+    fun <T : Any> Class<T>.resolveField(field: Field): FieldResolver<T> {
+        if (field.name.isNullOrBlank()) {
+            throw IllegalArgumentException("cannot determine which field to resolve on ${this.name}, name is null or blank")
+        }
+        return this.resolve().firstField {
+            name = field.name
+            superclass()
+        }
+    }
+
+    fun <T : Any> Class<T>.resolveFieldOrNull(field: Field): FieldResolver<T>? = runCatching {
+        this.resolveField(field)
+    }.getOrNull()
+
     fun <T : Any> Class<T>.resolveMethod(method: Method): MethodResolver<T> {
         if (method.name.isNullOrBlank()) {
             throw IllegalArgumentException("cannot determine which method to resolve on ${this.name}, name is null or blank")
@@ -98,53 +119,36 @@ object Reflect {
         this.resolveMethod(method)
     }.getOrNull()
 
-    fun <T : Any> Class<T>.resolveField(field: Field): FieldResolver<T> {
-        if (field.name.isNullOrBlank()) {
-            throw IllegalArgumentException("cannot determine which field to resolve on ${this.name}, name is null or blank")
-        }
-        return this.resolve().firstField {
-            name = field.name
-            superclass()
+    @JvmName("getStaticFieldTyped")
+    inline fun <reified T> Class<*>.getStaticField(field: Field): T? = getStaticField(field) as T?
+
+    @JvmName("getStaticFieldOrNullTyped")
+    inline fun <reified T> Class<*>.getStaticFieldOrNull(field: Field): T? = getStaticFieldOrNull(field) as? T?
+
+    fun Class<*>.getStaticField(field: Field): Any? = this.resolveField(field).get()
+
+    fun Class<*>.getStaticFieldOrNull(field: Field): Any? = runCatching {
+        getStaticField(field)
+    }.getOrNull()
+
+    fun Class<*>.setStaticField(field: Field, value: Any?) = this.resolveField(field).set(value)
+
+    fun Class<*>.setStaticFieldQuietly(field: Field, value: Any?) {
+        runCatching {
+            setStaticField(field, value)
         }
     }
 
-    fun <T : Any> Class<T>.resolveFieldOrNull(field: Field): FieldResolver<T>? = runCatching {
-        this.resolveField(field)
-    }.getOrNull()
-
-    fun <T : Any> KClass<T>.resolveMethod(method: Method): MethodResolver<T> = this.java.resolveMethod(method)
-
-    fun <T : Any> KClass<T>.resolveMethodOrNull(method: Method): MethodResolver<T>? = this.java.resolveMethodOrNull(method)
-
-    fun <T : Any> KClass<T>.resolveField(field: Field): FieldResolver<T> = this.java.resolveField(field)
-
-    fun <T : Any> KClass<T>.resolveFieldOrNull(field: Field): FieldResolver<T>? = this.java.resolveFieldOrNull(field)
-
     @JvmName("invokeStaticMethodTyped")
-    inline fun <reified T> Class<*>.invokeStaticMethod(method: Method, vararg args: Any?): T? =
-        invokeStaticMethod(method, *args) as T?
-
-    fun Class<*>.invokeStaticMethod(method: Method, vararg args: Any?): Any? = this.resolveMethod(method).invoke(*args)
+    inline fun <reified T> Class<*>.invokeStaticMethod(method: Method, vararg args: Any?): T? = invokeStaticMethod(method, *args) as T?
 
     @JvmName("invokeStaticMethodOrNullTyped")
     inline fun <reified T> Class<*>.invokeStaticMethodOrNull(method: Method, vararg args: Any?): T? =
         invokeStaticMethodOrNull(method, *args) as? T?
 
+    fun Class<*>.invokeStaticMethod(method: Method, vararg args: Any?): Any? = this.resolveMethod(method).invoke(*args)
+
     fun Class<*>.invokeStaticMethodOrNull(method: Method, vararg args: Any?): Any? = runCatching {
-        invokeStaticMethod(method, *args)
-    }.getOrNull()
-
-    @JvmName("invokeStaticMethodTyped")
-    inline fun <reified T> KClass<*>.invokeStaticMethod(method: Method, vararg args: Any?): T? =
-        invokeStaticMethod(method, *args) as T?
-
-    fun KClass<*>.invokeStaticMethod(method: Method, vararg args: Any?): Any? = this.java.invokeStaticMethod(method, *args)
-
-    @JvmName("invokeStaticMethodOrNullTyped")
-    inline fun <reified T> KClass<*>.invokeStaticMethodOrNull(method: Method, vararg args: Any?): T? =
-        invokeStaticMethodOrNull(method, *args) as? T?
-
-    fun KClass<*>.invokeStaticMethodOrNull(method: Method, vararg args: Any?): Any? = runCatching {
         invokeStaticMethod(method, *args)
     }.getOrNull()
 
@@ -158,6 +162,49 @@ object Reflect {
         }
     }
 
+    // ---- kotlin class reflection ----
+
+    fun <T : Any> KClass<T>.resolveField(field: Field): FieldResolver<T> = this.java.resolveField(field)
+
+    fun <T : Any> KClass<T>.resolveFieldOrNull(field: Field): FieldResolver<T>? = this.java.resolveFieldOrNull(field)
+
+    fun <T : Any> KClass<T>.resolveMethod(method: Method): MethodResolver<T> = this.java.resolveMethod(method)
+
+    fun <T : Any> KClass<T>.resolveMethodOrNull(method: Method): MethodResolver<T>? = this.java.resolveMethodOrNull(method)
+
+    @JvmName("getStaticFieldTyped")
+    inline fun <reified T> KClass<*>.getStaticField(field: Field): T? = getStaticField(field) as T?
+
+    @JvmName("getStaticFieldOrNullTyped")
+    inline fun <reified T> KClass<*>.getStaticFieldOrNull(field: Field): T? = getStaticFieldOrNull(field) as? T?
+
+    fun KClass<*>.getStaticField(field: Field): Any? = this.java.getStaticField(field)
+
+    fun KClass<*>.getStaticFieldOrNull(field: Field): Any? = runCatching {
+        getStaticField(field)
+    }.getOrNull()
+
+    fun KClass<*>.setStaticField(field: Field, value: Any?) = this.java.setStaticField(field, value)
+
+    fun KClass<*>.setStaticFieldQuietly(field: Field, value: Any?) {
+        runCatching {
+            setStaticField(field, value)
+        }
+    }
+
+    @JvmName("invokeStaticMethodTyped")
+    inline fun <reified T> KClass<*>.invokeStaticMethod(method: Method, vararg args: Any?): T? = invokeStaticMethod(method, *args) as T?
+
+    @JvmName("invokeStaticMethodOrNullTyped")
+    inline fun <reified T> KClass<*>.invokeStaticMethodOrNull(method: Method, vararg args: Any?): T? =
+        invokeStaticMethodOrNull(method, *args) as? T?
+
+    fun KClass<*>.invokeStaticMethod(method: Method, vararg args: Any?): Any? = this.java.invokeStaticMethod(method, *args)
+
+    fun KClass<*>.invokeStaticMethodOrNull(method: Method, vararg args: Any?): Any? = runCatching {
+        invokeStaticMethod(method, *args)
+    }.getOrNull()
+
     fun KClass<*>.invokeStaticMethodOnly(method: Method, vararg args: Any?) {
         this.java.invokeStaticMethodOnly(method, *args)
     }
@@ -168,44 +215,18 @@ object Reflect {
         }
     }
 
-    @JvmName("getStaticFieldTyped")
-    inline fun <reified T> Class<*>.getStaticField(field: Field): T? = getStaticField(field) as T?
+    // ---- instance reflection ----
 
-    fun Class<*>.getStaticField(field: Field): Any? = this.resolveField(field).get()
-
-    @JvmName("getStaticFieldOrNullTyped")
-    inline fun <reified T> Class<*>.getStaticFieldOrNull(field: Field): T? = getStaticFieldOrNull(field) as? T?
-
-    fun Class<*>.getStaticFieldOrNull(field: Field): Any? = runCatching {
-        getStaticField(field)
-    }.getOrNull()
-
-    @JvmName("getStaticFieldTyped")
-    inline fun <reified T> KClass<*>.getStaticField(field: Field): T? = getStaticField(field) as T?
-
-    fun KClass<*>.getStaticField(field: Field): Any? = this.java.getStaticField(field)
-
-    @JvmName("getStaticFieldOrNullTyped")
-    inline fun <reified T> KClass<*>.getStaticFieldOrNull(field: Field): T? = getStaticFieldOrNull(field) as? T?
-
-    fun KClass<*>.getStaticFieldOrNull(field: Field): Any? = runCatching {
-        getStaticField(field)
-    }.getOrNull()
-
-    fun Class<*>.setStaticField(field: Field, value: Any?) = this.resolveField(field).set(value)
-
-    fun Class<*>.setStaticFieldQuietly(field: Field, value: Any?) {
-        runCatching {
-            setStaticField(field, value)
-        }
+    fun <T : Any> T.resolveField(field: Field): FieldResolver<T> {
+        @Suppress("UNCHECKED_CAST")
+        val thisClass = this::class.java as Class<T>
+        return thisClass.resolveField(field).of(this)
     }
 
-    fun KClass<*>.setStaticField(field: Field, value: Any?) = this.java.setStaticField(field, value)
-
-    fun KClass<*>.setStaticFieldQuietly(field: Field, value: Any?) {
-        runCatching {
-            setStaticField(field, value)
-        }
+    fun <T : Any> T.resolveFieldOrNull(field: Field): FieldResolver<T>? {
+        @Suppress("UNCHECKED_CAST")
+        val thisClass = this::class.java as Class<T>
+        return thisClass.resolveFieldOrNull(field)?.of(this)
     }
 
     fun <T : Any> T.resolveMethod(method: Method): MethodResolver<T> {
@@ -220,25 +241,33 @@ object Reflect {
         return thisClass.resolveMethodOrNull(method)?.of(this)
     }
 
-    fun <T : Any> T.resolveField(field: Field): FieldResolver<T> {
-        @Suppress("UNCHECKED_CAST")
-        val thisClass = this::class.java as Class<T>
-        return thisClass.resolveField(field).of(this)
-    }
+    @JvmName("getFieldTyped")
+    inline fun <reified T> Any.getField(field: Field): T? = getField(field) as T?
 
-    fun <T : Any> T.resolveFieldOrNull(field: Field): FieldResolver<T>? {
-        @Suppress("UNCHECKED_CAST")
-        val thisClass = this::class.java as Class<T>
-        return thisClass.resolveFieldOrNull(field)?.of(this)
+    @JvmName("getFieldOrNullTyped")
+    inline fun <reified T> Any.getFieldOrNull(field: Field): T? = getFieldOrNull(field) as? T?
+
+    fun Any.getField(field: Field): Any? = this.resolveField(field).get()
+
+    fun Any.getFieldOrNull(field: Field): Any? = runCatching {
+        getField(field)
+    }.getOrNull()
+
+    fun Any.setField(field: Field, value: Any?) = this.resolveField(field).set(value)
+
+    fun Any.setFieldQuietly(field: Field, value: Any?) {
+        runCatching {
+            setField(field, value)
+        }
     }
 
     @JvmName("invokeMethodTyped")
     inline fun <reified T> Any.invokeMethod(method: Method, vararg args: Any?): T? = invokeMethod(method, *args) as T?
 
-    fun Any.invokeMethod(method: Method, vararg args: Any?): Any? = this.resolveMethod(method).invoke(*args)
-
     @JvmName("invokeMethodOrNullTyped")
     inline fun <reified T> Any.invokeMethodOrNull(method: Method, vararg args: Any?): T? = invokeMethodOrNull(method, *args) as? T?
+
+    fun Any.invokeMethod(method: Method, vararg args: Any?): Any? = this.resolveMethod(method).invoke(*args)
 
     fun Any.invokeMethodOrNull(method: Method, vararg args: Any?): Any? = runCatching {
         invokeMethod(method, *args)
@@ -251,26 +280,6 @@ object Reflect {
     fun Any.invokeMethodOnlyQuietly(method: Method, vararg args: Any?) {
         runCatching {
             this.invokeMethodOnly(method, *args)
-        }
-    }
-
-    @JvmName("getFieldTyped")
-    inline fun <reified T> Any.getField(field: Field): T? = getField(field) as T?
-
-    fun Any.getField(field: Field): Any? = this.resolveField(field).get()
-
-    @JvmName("getFieldOrNullTyped")
-    inline fun <reified T> Any.getFieldOrNull(field: Field): T? = getFieldOrNull(field) as? T?
-
-    fun Any.getFieldOrNull(field: Field): Any? = runCatching {
-        getField(field)
-    }.getOrNull()
-
-    fun Any.setField(field: Field, value: Any?) = this.resolveField(field).set(value)
-
-    fun Any.setFieldQuietly(field: Field, value: Any?) {
-        runCatching {
-            setField(field, value)
         }
     }
 }
