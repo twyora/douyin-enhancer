@@ -8,6 +8,7 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
+import io.github.twyora.douyinenhancer.utils.HookTransaction
 import io.github.twyora.douyinenhancer.utils.Reflect.getField
 import io.github.twyora.douyinenhancer.utils.Reflect.getStaticField
 import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethod
@@ -15,7 +16,6 @@ import io.github.twyora.douyinenhancer.utils.Reflect.invokeStaticMethod
 import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 import io.github.twyora.douyinenhancer.utils.Reflect.setField
 import io.github.twyora.douyinenhancer.utils.Reflect.setFieldQuietly
-import io.github.twyora.douyinenhancer.utils.hook.HookTransaction
 
 @HookOnMainProcess
 object FeedDownloadHooker : YukiBaseHooker() {
@@ -32,19 +32,32 @@ object FeedDownloadHooker : YukiBaseHooker() {
             YLog.info("$TAG: bypass feed download is disabled, skipping hook")
             return
         }
-        val transaction = HookTransaction(TAG)
 
-        transaction.add(::installForceActionStatusNormalHook.name) {
-            installForceActionStatusNormalHook()
+        HookTransaction.begin {
+            install {
+                runCatching {
+                    requireNotNull(
+                        installForceActionStatusNormalHook()
+                    )
+                }
+            }
+            install {
+                runCatching {
+                    requireNotNull(
+                        installOverrideAwemeDownloadStatusHook()
+                    )
+                }
+            }
+            install {
+                runCatching {
+                    requireNotNull(
+                        installOverridePrivacyVideoDownloadStatusHook()
+                    )
+                }
+            }
+        }.onFailure { throwable ->
+            YLog.error("$TAG: failed to install feed download hooks", throwable)
         }
-        transaction.add(::installOverrideAwemeDownloadStatusHook.name) {
-            installOverrideAwemeDownloadStatusHook()
-        }
-        transaction.add(::installOverridePrivacyVideoDownloadStatusHook.name) {
-            installOverridePrivacyVideoDownloadStatusHook()
-        }
-
-        transaction.commit()
     }
 
     private fun installForceActionStatusNormalHook(): YukiHookCreator.MemberHooker<*>.Handle? {

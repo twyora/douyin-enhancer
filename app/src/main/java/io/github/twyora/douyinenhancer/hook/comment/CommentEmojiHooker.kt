@@ -13,6 +13,7 @@ import com.shakster.gifkt.GifEncoder
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
+import io.github.twyora.douyinenhancer.utils.HookTransaction
 import io.github.twyora.douyinenhancer.utils.Reflect.getField
 import io.github.twyora.douyinenhancer.utils.Reflect.getStaticField
 import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethod
@@ -23,7 +24,6 @@ import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 import io.github.twyora.douyinenhancer.utils.Reflect.setField
 import io.github.twyora.douyinenhancer.utils.crypto.md5Hex
 import io.github.twyora.douyinenhancer.utils.file.MimeTypeDetector
-import io.github.twyora.douyinenhancer.utils.hook.HookTransaction
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.io.buffered
@@ -46,31 +46,49 @@ object CommentEmojiHooker : YukiBaseHooker() {
             return
         }
 
-        val transaction = HookTransaction(TAG)
-        // Force "save to album" button visible for emoji comments.
-        transaction.add(::installSaveEmojiToAlbumButtonHook.name) {
-            installSaveEmojiToAlbumButtonHook()
+        HookTransaction.begin {
+            install {
+                // Force "save to album" button visible for emoji comments.
+                runCatching {
+                    requireNotNull(
+                        installSaveEmojiToAlbumButtonHook()
+                    )
+                }
+            }
+            install {
+                // Before the save button's download callback fires, inject emoji URLs into
+                // comment.imageList[0].downloadUrl so the downloader picks them up.
+                // Without it: the downloader fetches nothing because imageList is empty.
+                runCatching {
+                    requireNotNull(
+                        installClickSaveEmojiToAlbumButtonCallbackHook()
+                    )
+                }
+            }
+            install {
+                // Intercept emoji download completion: detect real file type, convert video
+                // to GIF if needed, copy to album, show result toast, skip original handler
+                // — otherwise every downloaded emoji is saved as .png with MIME image/png.
+                runCatching {
+                    requireNotNull(
+                        installEmojiDownloadedCallbackHook()
+                    )
+                }
+            }
+            install {
+                // The host app does not implement createUri for some file types (e.g. heif), so it
+                // returns no URI for them. This hook supplements that missing logic: when createUri
+                // yields no URI, it builds one via getImageUri manually and also writes it into the
+                // caller's out-parameter array.
+                runCatching {
+                    requireNotNull(
+                        installCreateUriHook()
+                    )
+                }
+            }
+        }.onFailure { throwable ->
+            YLog.error("$TAG: failed to install comment emoji hooks", throwable)
         }
-        // Before the save button's download callback fires, inject emoji URLs into
-        // comment.imageList[0].downloadUrl so the downloader picks them up.
-        // Without it: the downloader fetches nothing because imageList is empty.
-        transaction.add(::installClickSaveEmojiToAlbumButtonCallbackHook.name) {
-            installClickSaveEmojiToAlbumButtonCallbackHook()
-        }
-        // Intercept emoji download completion: detect real file type, convert video
-        // to GIF if needed, copy to album, show result toast, skip original handler
-        // — otherwise every downloaded emoji is saved as .png with MIME image/png.
-        transaction.add(::installEmojiDownloadedCallbackHook.name) {
-            installEmojiDownloadedCallbackHook()
-        }
-        // The host app does not implement createUri for some file types (e.g. heif), so it
-        // returns no URI for them. This hook supplements that missing logic: when createUri
-        // yields no URI, it builds one via getImageUri manually and also writes it into the
-        // caller's out-parameter array.
-        transaction.add(::installCreateUriHook.name) {
-            installCreateUriHook()
-        }
-        transaction.commit()
     }
 
     private fun installSaveEmojiToAlbumButtonHook(): YukiHookCreator.MemberHooker<*>.Handle? {

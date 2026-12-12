@@ -7,8 +7,8 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
+import io.github.twyora.douyinenhancer.utils.HookTransaction
 import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
-import io.github.twyora.douyinenhancer.utils.hook.HookTransaction
 
 @HookOnMainProcess
 object FeedHideFollowButtonHooker : YukiBaseHooker() {
@@ -26,14 +26,23 @@ object FeedHideFollowButtonHooker : YukiBaseHooker() {
             return
         }
 
-        HookTransaction(TAG).apply {
-            add(::installHideFollowButtonHook.name) {
-                installHideFollowButtonHook()
+        HookTransaction.begin {
+            install {
+                runCatching {
+                    requireNotNull(
+                        installHideFollowButtonHook()
+                    )
+                }
             }
-            add(::installBlockFollowHook.name) {
-                installBlockFollowHook()
+            install {
+                runCatching {
+                    requireNotNull(
+                        installBlockFollowHook()
+                    )
+                }
             }
-            commit()
+        }.onFailure { throwable ->
+            YLog.error("$TAG: failed to install hide follow button hooks", throwable)
         }
     }
 
