@@ -2,9 +2,9 @@ package io.github.twyora.douyinenhancer.hook.ui
 
 import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.hook.core.YukiHookCreator
-import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
+import io.github.twyora.douyinenhancer.hook.DouyinBaseHooker
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
@@ -12,11 +12,8 @@ import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 import io.github.twyora.douyinenhancer.utils.Reflect.setStaticField
 
 @HookOnMainProcess
-object HomeTopCornerEntranceHooker : YukiBaseHooker() {
+object HomeTopCornerEntranceHooker : DouyinBaseHooker() {
     private val TAG = this::class.simpleName
-
-    private val packageInstance
-        get() = DouyinPackage.instance
 
     private val blockRightEntranceList by lazy {
         setOfNotNull(
@@ -77,11 +74,11 @@ object HomeTopCornerEntranceHooker : YukiBaseHooker() {
 
     private fun installRightCornerEntranceHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.topCornerEntranceDataSource.selfClass
+            douyin.topCornerEntranceDataSource.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.topCornerEntranceDataSource.getRightEntranceList()
+            douyin.topCornerEntranceDataSource.getRightEntranceList()
         ).intercept {
             val rightEntrances = proceed<MutableList<Any>>() ?: run {
                 YLog.error("$TAG: failed to get right-corner entrance list")
@@ -90,7 +87,7 @@ object HomeTopCornerEntranceHooker : YukiBaseHooker() {
 
             val removed = rightEntrances.removeIf { entrance ->
                 entrance.getFieldOrNull<String>(
-                    packageInstance.topCornerEntranceData.entranceId()
+                    douyin.topCornerEntranceData.entranceId
                 ) in blockRightEntranceList
             }
             if (!removed) {
@@ -107,11 +104,11 @@ object HomeTopCornerEntranceHooker : YukiBaseHooker() {
 
     private fun installLeftCornerEntranceHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.topCornerEntranceDataSource.selfClass
+            douyin.topCornerEntranceDataSource.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.topCornerEntranceDataSource.getLeftEntranceList()
+            douyin.topCornerEntranceDataSource.getLeftEntranceList()
         ).intercept {
             // The original method may return SingletonList, which is unmodifiable
             val leftEntrances = proceed<List<Any>>()?.toMutableList() ?: run {
@@ -121,15 +118,15 @@ object HomeTopCornerEntranceHooker : YukiBaseHooker() {
 
             val removed = leftEntrances.removeIf { entrance ->
                 entrance.getFieldOrNull<String>(
-                    packageInstance.topCornerEntranceData.entranceId()
+                    douyin.topCornerEntranceData.entranceId
                 ) in blockLeftEntranceList
             }
             if (!removed) {
                 YLog.warn("$TAG: no blocked left-corner entrances")
             } else {
                 // Host caches the list after `proceed`, and replaces it with the modified one
-                packageInstance.topCornerEntranceDataSource.selfClass?.setStaticField(
-                    packageInstance.topCornerEntranceDataSource.leftEntranceList(),
+                douyin.topCornerEntranceDataSource.selfClass?.setStaticField(
+                    douyin.topCornerEntranceDataSource.leftEntranceList,
                     leftEntrances
                 )
             }

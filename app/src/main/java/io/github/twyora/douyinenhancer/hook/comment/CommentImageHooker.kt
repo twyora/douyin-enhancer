@@ -2,20 +2,16 @@ package io.github.twyora.douyinenhancer.hook.comment
 
 import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.hook.core.YukiHookCreator
-import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
-import io.github.twyora.douyinenhancer.hook.DouyinPackage
+import io.github.twyora.douyinenhancer.hook.DouyinBaseHooker
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.utils.Reflect.getField
 import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
-object CommentImageHooker : YukiBaseHooker() {
+object CommentImageHooker : DouyinBaseHooker() {
     private val TAG = this::class.simpleName
-
-    private val packageInstance
-        get() = DouyinPackage.instance
 
     private val verbose
         get() = !ConfigManager.module.verboseDisabled.value
@@ -33,14 +29,14 @@ object CommentImageHooker : YukiBaseHooker() {
 
     private fun installOverrideDownloadUrlHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.commentImageStruct.selfClass
+            douyin.commentImageStruct.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.commentImageStruct.getDownloadUrl()
+            douyin.commentImageStruct.getDownloadUrl()
         ).intercept {
             val originUrl = instance.getField(
-                packageInstance.commentImageStruct.originUrl()
+                douyin.commentImageStruct.originUrl
             )?.also {
                 if (verbose) {
                     YLog.debug("$TAG: origin url present, override download url with origin url")

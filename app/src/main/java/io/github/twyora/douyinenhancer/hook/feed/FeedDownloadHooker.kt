@@ -3,10 +3,9 @@ package io.github.twyora.douyinenhancer.hook.feed
 import com.highcapable.kavaref.extension.createInstance
 import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.hook.core.YukiHookCreator
-import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
-import io.github.twyora.douyinenhancer.hook.DouyinPackage
+import io.github.twyora.douyinenhancer.hook.DouyinBaseHooker
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.utils.HookTransaction
 import io.github.twyora.douyinenhancer.utils.Reflect.getField
@@ -18,11 +17,8 @@ import io.github.twyora.douyinenhancer.utils.Reflect.setField
 import io.github.twyora.douyinenhancer.utils.Reflect.setFieldQuietly
 
 @HookOnMainProcess
-object FeedDownloadHooker : YukiBaseHooker() {
+object FeedDownloadHooker : DouyinBaseHooker() {
     private val TAG = this::class.simpleName
-
-    private val packageInstance
-        get() = DouyinPackage.instance
 
     private val verbose
         get() = !ConfigManager.module.verboseDisabled.value
@@ -50,11 +46,11 @@ object FeedDownloadHooker : YukiBaseHooker() {
 
     private fun installForceActionStatusNormalHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.absPermissionChecker.selfClass
+            douyin.absPermissionChecker.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.absPermissionChecker.getActionCheckResult()
+            douyin.absPermissionChecker.getActionCheckResult()
         ).intercept {
             val actionCheckResult = proceed() ?: run {
                 YLog.warn(
@@ -63,14 +59,14 @@ object FeedDownloadHooker : YukiBaseHooker() {
                 return@intercept null
             }
             val actionStatus = actionCheckResult.getField(
-                packageInstance.actionCheckResult.actionStatus()
+                douyin.actionCheckResult.actionStatus
             ) ?: run {
                 YLog.warn("$TAG: action status is null")
                 return@intercept actionCheckResult
             }
 
-            val normalStatus = packageInstance.actionStatus.selfClass?.getStaticField(
-                packageInstance.actionStatus.normal()
+            val normalStatus = douyin.actionStatus.selfClass?.getStaticField(
+                douyin.actionStatus.normal
             )
 
             if (actionStatus != normalStatus) {
@@ -78,7 +74,7 @@ object FeedDownloadHooker : YukiBaseHooker() {
                     YLog.debug("$TAG: forcing action status from $actionStatus to $normalStatus to allow download")
                 }
                 actionCheckResult.setField(
-                    packageInstance.actionCheckResult.actionStatus(),
+                    douyin.actionCheckResult.actionStatus,
                     normalStatus
                 )
             }
@@ -92,20 +88,20 @@ object FeedDownloadHooker : YukiBaseHooker() {
 
     private fun installOverrideAwemeDownloadStatusHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.galleryShareHelper.selfClass
+            douyin.galleryShareHelper.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.galleryShareHelper.startDownload()
+            douyin.galleryShareHelper.startDownload()
         ).intercept {
             val aweme = args.firstOrNull {
-                packageInstance.aweme.selfClass?.isInstance(it) == true
+                douyin.aweme.selfClass?.isInstance(it) == true
             } ?: run {
                 YLog.error("$TAG: aweme not found in argument list")
                 return@intercept proceed()
             }
             val downloadStatus = aweme.invokeMethod<Int>(
-                packageInstance.aweme.getDownloadStatus()
+                douyin.aweme.getDownloadStatus()
             )?.also {
                 if (verbose) {
                     YLog.debug("$TAG: aweme download status: $it")
@@ -117,9 +113,9 @@ object FeedDownloadHooker : YukiBaseHooker() {
                     YLog.debug("$TAG: resetting aweme download status from $downloadStatus to 0 to allow download")
                 }
                 aweme.getField(
-                    packageInstance.aweme.status()
+                    douyin.aweme.status
                 )?.setField(
-                    packageInstance.awemeStatus.downloadStatus(),
+                    douyin.awemeStatus.downloadStatus,
                     0
                 )
             }
@@ -133,11 +129,11 @@ object FeedDownloadHooker : YukiBaseHooker() {
 
     private fun installOverridePrivacyVideoDownloadStatusHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.sharePrivacyVideoApi.selfClass
+            douyin.sharePrivacyVideoApi.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.sharePrivacyVideoApi.getDownloadStatus()
+            douyin.sharePrivacyVideoApi.getDownloadStatus()
         ).intercept {
             val itemId = args.firstNotNullOfOrNull {
                 it as? String
@@ -146,13 +142,13 @@ object FeedDownloadHooker : YukiBaseHooker() {
                 YLog.debug("$TAG: privacy video download status query aweme id: $itemId")
             }
 
-            val response = packageInstance.sharePrivacyVideoApi.privacyVideoResponse.selfClass?.createInstance()?.apply {
+            val response = douyin.sharePrivacyVideoApi.privacyVideoResponse.selfClass?.createInstance()?.apply {
                 setFieldQuietly(
-                    packageInstance.sharePrivacyVideoApi.privacyVideoResponse.msg(),
+                    douyin.sharePrivacyVideoApi.privacyVideoResponse.msg(),
                     ""
                 )
                 setFieldQuietly(
-                    packageInstance.sharePrivacyVideoApi.privacyVideoResponse.status(),
+                    douyin.sharePrivacyVideoApi.privacyVideoResponse.status(),
                     0
                 )
             } ?: run {
@@ -160,8 +156,8 @@ object FeedDownloadHooker : YukiBaseHooker() {
                 return@intercept proceed()
             }
 
-            packageInstance.rxObservable.selfClass?.invokeStaticMethod(
-                packageInstance.rxObservable.just(),
+            douyin.rxObservable.selfClass?.invokeStaticMethod(
+                douyin.rxObservable.just(),
                 response
             ) ?: run {
                 YLog.error("$TAG: wrapped allowed-download response is null")

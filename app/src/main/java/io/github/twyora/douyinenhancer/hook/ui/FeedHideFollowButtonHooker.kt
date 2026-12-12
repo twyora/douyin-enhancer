@@ -2,20 +2,17 @@ package io.github.twyora.douyinenhancer.hook.ui
 
 import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.hook.core.YukiHookCreator
-import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
+import io.github.twyora.douyinenhancer.hook.DouyinBaseHooker
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.utils.HookTransaction
 import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
-object FeedHideFollowButtonHooker : YukiBaseHooker() {
+object FeedHideFollowButtonHooker : DouyinBaseHooker() {
     private val TAG = this::class.simpleName
-
-    private val packageInstance
-        get() = DouyinPackage.instance
 
     private val verbose
         get() = !ConfigManager.module.verboseDisabled.value
@@ -40,11 +37,11 @@ object FeedHideFollowButtonHooker : YukiBaseHooker() {
 
     private fun installHideFollowButtonHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.feedAvatarPresenter.selfClass
+            douyin.feedAvatarPresenter.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.feedAvatarPresenter.updateFollowView()
+            douyin.feedAvatarPresenter.updateFollowView()
         ).intercept {
             val followStatusIndex = args.indexOfFirst {
                 it is Int
@@ -79,11 +76,11 @@ object FeedHideFollowButtonHooker : YukiBaseHooker() {
     private fun installBlockFollowHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         // Fix #242: Tapping the hidden follow area still triggers follow.
         requireNotNull(
-            packageInstance.feedAvatarPresenter.selfClass
+            douyin.feedAvatarPresenter.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.feedAvatarPresenter.performFollow()
+            douyin.feedAvatarPresenter.performFollow()
         ).intercept {
             if (verbose) {
                 val source = args.firstNotNullOfOrNull {

@@ -2,20 +2,17 @@ package io.github.twyora.douyinenhancer.hook.ui
 
 import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.hook.core.YukiHookCreator
-import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import com.highcapable.yukihookapi.hook.param.HookChain
 import io.github.twyora.douyinenhancer.config.ConfigManager
+import io.github.twyora.douyinenhancer.hook.DouyinBaseHooker
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
-object HomeBottomTabHooker : YukiBaseHooker() {
+object HomeBottomTabHooker : DouyinBaseHooker() {
     private val TAG = this::class.simpleName
-
-    private val packageInstance
-        get() = DouyinPackage.instance
 
     private val tabIdsToRemove by lazy {
         val config = ConfigManager.homeTab
@@ -60,11 +57,11 @@ object HomeBottomTabHooker : YukiBaseHooker() {
 
     private fun installRemoveBottomTabItemsRemoteHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.homeTabDataSourceServer.selfClass
+            douyin.homeTabDataSourceServer.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.homeTabDataSourceServer.getShowingBottomTabIds()
+            douyin.homeTabDataSourceServer.getShowingBottomTabIds()
         ).intercept {
             run(pruneBottomTabIds)
         }.apply {
@@ -76,11 +73,11 @@ object HomeBottomTabHooker : YukiBaseHooker() {
 
     private fun installRemoveBottomTabItemsDefaultHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.homeTabDataSourceDefault.selfClass
+            douyin.homeTabDataSourceDefault.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.homeTabDataSourceDefault.getShowingBottomTabIds()
+            douyin.homeTabDataSourceDefault.getShowingBottomTabIds()
         ).intercept {
             run(pruneBottomTabIds)
         }.apply {

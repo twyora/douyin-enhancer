@@ -2,9 +2,9 @@ package io.github.twyora.douyinenhancer.hook.feed
 
 import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.hook.core.YukiHookCreator
-import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
+import io.github.twyora.douyinenhancer.hook.DouyinBaseHooker
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.utils.Reflect.getField
@@ -12,11 +12,8 @@ import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOnly
 import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
-object FeedReplayHooker : YukiBaseHooker() {
+object FeedReplayHooker : DouyinBaseHooker() {
     private val TAG = this::class.simpleName
-
-    private val packageInstance
-        get() = DouyinPackage.instance
 
     private val verbose
         get() = !ConfigManager.module.verboseDisabled.value
@@ -37,22 +34,22 @@ object FeedReplayHooker : YukiBaseHooker() {
     // I have no other good idea; pause the video manually here
     private fun installBlockAutoReplayHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.baseListFragmentPanel.selfClass
+            douyin.baseListFragmentPanel.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.baseListFragmentPanel.onVideoPlayerEvent()
+            douyin.baseListFragmentPanel.onVideoPlayerEvent()
         ).intercept {
             val result = proceed()
 
             val status = args.firstOrNull {
-                packageInstance.videoPlayerStatus.selfClass?.isInstance(it) == true
+                douyin.videoPlayerStatus.selfClass?.isInstance(it) == true
             } ?: run {
                 YLog.error("$TAG: video player status not found in argument list")
                 return@intercept result
             }
             val code = status.getField<Int>(
-                packageInstance.videoPlayerStatus.code()
+                douyin.videoPlayerStatus.code
             ) ?: run {
                 YLog.error("$TAG: video player event code is null")
                 return@intercept result
@@ -64,7 +61,7 @@ object FeedReplayHooker : YukiBaseHooker() {
                 YLog.debug("$TAG: pause when feed playback completes")
             }
             instance.invokeMethodOnly(
-                packageInstance.baseListFragmentPanel.handlePause(),
+                douyin.baseListFragmentPanel.handlePause(),
                 true
             )
 

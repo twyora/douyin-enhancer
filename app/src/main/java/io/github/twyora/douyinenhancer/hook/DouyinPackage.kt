@@ -183,9 +183,9 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun originUrl() = Field(configs.originUrl.nameOrNull)
+        val originUrl get() = Field(configs.originUrl.nameOrNull)
 
-        fun downloadUrl() = Field(configs.downloadUrl.nameOrNull)
+        val downloadUrl get() = Field(configs.downloadUrl.nameOrNull)
 
         fun getDownloadUrl() = Method(
             configs.getDownloadUrl.nameOrNull,
@@ -198,7 +198,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun urlList() = Field(configs.urlList.nameOrNull)
+        val urlList get() = Field(configs.urlList.nameOrNull)
     }
 
     class CommentModule internal constructor(private val configs: Configs.Comment, private val classLoader: ClassLoader) {
@@ -206,11 +206,11 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun emoji() = Field(configs.emoji.nameOrNull)
+        val emoji get() = Field(configs.emoji.nameOrNull)
 
-        fun imageList() = Field(configs.imageList.nameOrNull)
+        val imageList get() = Field(configs.imageList.nameOrNull)
 
-        fun commentAudio() = Field(configs.commentAudio.nameOrNull)
+        val commentAudio get() = Field(configs.commentAudio.nameOrNull)
     }
 
     class CommentAudioStructModule internal constructor(
@@ -221,7 +221,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun content() = Field(configs.content.nameOrNull)
+        val content get() = Field(configs.content.nameOrNull)
     }
 
     class EmojiModule internal constructor(private val configs: Configs.Emoji, private val classLoader: ClassLoader) {
@@ -229,7 +229,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun animateUrl() = Field(configs.animateUrl.nameOrNull)
+        val animateUrl get() = Field(configs.animateUrl.nameOrNull)
     }
 
     class CommentActionParamsModule internal constructor(
@@ -240,7 +240,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun comment() = Field(configs.comment.nameOrNull)
+        val comment get() = Field(configs.comment.nameOrNull)
     }
 
     class CommentLongPressItemModelModule internal constructor(
@@ -251,7 +251,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun commentActionParams() = Field(configs.commentActionParams.nameOrNull)
+        val commentActionParams get() = Field(configs.commentActionParams.nameOrNull)
     }
 
     class SaveImageActionItemModule internal constructor(
@@ -281,9 +281,9 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun context() = Field(configs.context.nameOrNull)
+        val context get() = Field(configs.context.nameOrNull)
 
-        fun cert() = Field(configs.cert.nameOrNull)
+        val cert get() = Field(configs.cert.nameOrNull)
     }
 
     class CommentImageSaveDownloadListenerModule internal constructor(
@@ -304,7 +304,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.notifyResult.parameters.valuesListOrNull
         )
 
-        fun listenerProviderParam() = Field(configs.listenerProviderParam.nameOrNull)
+        val listenerProviderParam get() = Field(configs.listenerProviderParam.nameOrNull)
     }
 
     class DownloadInfoModule internal constructor(private val configs: Configs.DownloadInfo, private val classLoader: ClassLoader) {
@@ -312,7 +312,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun url() = Field(configs.url.nameOrNull)
+        val url get() = Field(configs.url.nameOrNull)
 
         fun getTargetFilePath() = Method(
             configs.getTargetFilePath.nameOrNull,
@@ -336,7 +336,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun context() = Field(configs.context.nameOrNull)
+        val context get() = Field(configs.context.nameOrNull)
 
         fun copyFile() = Method(
             configs.copyFile.nameOrNull,
@@ -403,9 +403,10 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun settingsScrollView() = Field(
-            configs.settingsScrollView.nameOrNull
-        )
+        val settingsScrollView
+            get() = Field(
+                configs.settingsScrollView.nameOrNull
+            )
 
         fun onResume() = Method(
             configs.onResume.nameOrNull,
@@ -434,9 +435,9 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun nickname() = Field(configs.nickname.nameOrNull)
+        val nickname get() = Field(configs.nickname.nameOrNull)
 
-        fun uid() = Field(configs.uid.nameOrNull)
+        val uid get() = Field(configs.uid.nameOrNull)
 
         companion object {
             const val FOLLOW_STATUS_UNFOLLOWED = 0
@@ -450,18 +451,18 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun desc() = Field(configs.desc.nameOrNull)
+        val desc get() = Field(configs.desc.nameOrNull)
 
-        fun author() = Field(configs.author.nameOrNull)
+        val author get() = Field(configs.author.nameOrNull)
 
         fun getAd() = Method(
             configs.getAd.nameOrNull,
             configs.getAd.parameters.valuesListOrNull
         )
 
-        fun itemTitle() = Field(configs.itemTitle.nameOrNull)
+        val itemTitle get() = Field(configs.itemTitle.nameOrNull)
 
-        fun duration() = Field(configs.duration.nameOrNull)
+        val duration get() = Field(configs.duration.nameOrNull)
 
         fun isNormalVideo() = Method(
             configs.isNormalVideo.nameOrNull,
@@ -473,7 +474,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.isEcomAweme.parameters.valuesListOrNull
         )
 
-        fun grouponLargeCard() = Field(configs.grouponLargeCard.nameOrNull)
+        val grouponLargeCard get() = Field(configs.grouponLargeCard.nameOrNull)
 
         fun isLive() = Method(
             configs.isLive.nameOrNull,
@@ -490,9 +491,9 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.getVideo.parameters.valuesListOrNull
         )
 
-        fun images() = Field(configs.images.nameOrNull)
+        val images get() = Field(configs.images.nameOrNull)
 
-        fun statistics() = Field(configs.statistics.nameOrNull)
+        val statistics get() = Field(configs.statistics.nameOrNull)
 
         fun getAid() = Method(
             configs.getAid.nameOrNull,
@@ -504,9 +505,9 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.getDownloadStatus.parameters.valuesListOrNull
         )
 
-        fun aid() = Field(configs.aid.nameOrNull)
+        val aid get() = Field(configs.aid.nameOrNull)
 
-        fun status() = Field(configs.status.nameOrNull)
+        val status get() = Field(configs.status.nameOrNull)
 
         fun getFollowStatus() = Method(
             configs.getFollowStatus.nameOrNull,
@@ -519,7 +520,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun downloadStatus() = Field(configs.downloadStatus.nameOrNull)
+        val downloadStatus get() = Field(configs.downloadStatus.nameOrNull)
     }
 
     class SharePrivacyVideoApiModule internal constructor(
@@ -545,9 +546,9 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
                 configs.class_.nameOrNull?.toClass(classLoader)
             }
 
-            fun msg() = Field(configs.msg.nameOrNull)
+            val msg get() = Field(configs.msg.nameOrNull)
 
-            fun status() = Field(configs.status.nameOrNull)
+            val status get() = Field(configs.status.nameOrNull)
         }
     }
 
@@ -604,7 +605,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.canPlayOnVideoReady.parameters.valuesListOrNull
         )
 
-        fun mPlayStateHelper() = Field(configs.mPlayStateHelper.nameOrNull)
+        val mPlayStateHelper get() = Field(configs.mPlayStateHelper.nameOrNull)
 
         fun onVideoPlayerEvent() = Method(
             configs.onVideoPlayerEvent.nameOrNull,
@@ -630,7 +631,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun code() = Field(configs.code.nameOrNull)
+        val code get() = Field(configs.code.nameOrNull)
 
         companion object {
             const val EVENT_PLAY_COMPLETED = 7
@@ -642,7 +643,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun type() = Field(configs.type.nameOrNull)
+        val type get() = Field(configs.type.nameOrNull)
 
         companion object {
             const val EVENT_OPEN_COMMENT_PANEL = 7
@@ -654,119 +655,119 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun musicCoverBlock() = Field(configs.musicCoverBlock.nameOrNull)
+        val musicCoverBlock get() = Field(configs.musicCoverBlock.nameOrNull)
 
-        fun musicListenCover() = Field(configs.musicListenCover.nameOrNull)
+        val musicListenCover get() = Field(configs.musicListenCover.nameOrNull)
 
-        fun digg() = Field(configs.digg.nameOrNull)
+        val digg get() = Field(configs.digg.nameOrNull)
 
-        fun title() = Field(configs.title.nameOrNull)
+        val title get() = Field(configs.title.nameOrNull)
 
-        fun musicCover() = Field(configs.musicCover.nameOrNull)
+        val musicCover get() = Field(configs.musicCover.nameOrNull)
 
-        fun generalLabel() = Field(configs.generalLabel.nameOrNull)
+        val generalLabel get() = Field(configs.generalLabel.nameOrNull)
 
-        fun feedLabelContainer() = Field(configs.feedLabelContainer.nameOrNull)
+        val feedLabelContainer get() = Field(configs.feedLabelContainer.nameOrNull)
 
-        fun musicTitle() = Field(configs.musicTitle.nameOrNull)
+        val musicTitle get() = Field(configs.musicTitle.nameOrNull)
 
-        fun story25DiverseDigg() = Field(configs.story25DiverseDigg.nameOrNull)
+        val story25DiverseDigg get() = Field(configs.story25DiverseDigg.nameOrNull)
 
-        fun ecomStore() = Field(configs.ecomStore.nameOrNull)
+        val ecomStore get() = Field(configs.ecomStore.nameOrNull)
 
-        fun buttonImQuickShare() = Field(configs.buttonImQuickShare.nameOrNull)
+        val buttonImQuickShare get() = Field(configs.buttonImQuickShare.nameOrNull)
 
-        fun buttonFeedImShareGuideV2() = Field(configs.buttonFeedImShareGuideV2.nameOrNull)
+        val buttonFeedImShareGuideV2 get() = Field(configs.buttonFeedImShareGuideV2.nameOrNull)
 
-        fun buttonForceFeedImShareGuide() = Field(configs.buttonForceFeedImShareGuide.nameOrNull)
+        val buttonForceFeedImShareGuide get() = Field(configs.buttonForceFeedImShareGuide.nameOrNull)
 
-        fun socialNewCommentGuideBubble() = Field(configs.socialNewCommentGuideBubble.nameOrNull)
+        val socialNewCommentGuideBubble get() = Field(configs.socialNewCommentGuideBubble.nameOrNull)
 
-        fun commentBottomAnimation() = Field(configs.commentBottomAnimation.nameOrNull)
+        val commentBottomAnimation get() = Field(configs.commentBottomAnimation.nameOrNull)
 
-        fun nearbyIdentityTag() = Field(configs.nearbyIdentityTag.nameOrNull)
+        val nearbyIdentityTag get() = Field(configs.nearbyIdentityTag.nameOrNull)
 
-        fun livePhotoTag() = Field(configs.livePhotoTag.nameOrNull)
+        val livePhotoTag get() = Field(configs.livePhotoTag.nameOrNull)
 
-        fun photosTag() = Field(configs.photosTag.nameOrNull)
+        val photosTag get() = Field(configs.photosTag.nameOrNull)
 
-        fun story24Tag() = Field(configs.story24Tag.nameOrNull)
+        val story24Tag get() = Field(configs.story24Tag.nameOrNull)
 
-        fun socialNewStyleStoryTag() = Field(configs.socialNewStyleStoryTag.nameOrNull)
+        val socialNewStyleStoryTag get() = Field(configs.socialNewStyleStoryTag.nameOrNull)
 
-        fun longVideoHighlightTag() = Field(configs.longVideoHighlightTag.nameOrNull)
+        val longVideoHighlightTag get() = Field(configs.longVideoHighlightTag.nameOrNull)
 
-        fun danmakuVertical() = Field(configs.danmakuVertical.nameOrNull)
+        val danmakuVertical get() = Field(configs.danmakuVertical.nameOrNull)
 
-        fun avatar() = Field(configs.avatar.nameOrNull)
+        val avatar get() = Field(configs.avatar.nameOrNull)
 
-        fun nickname() = Field(configs.nickname.nameOrNull)
+        val nickname get() = Field(configs.nickname.nameOrNull)
 
-        fun postTime() = Field(configs.postTime.nameOrNull)
+        val postTime get() = Field(configs.postTime.nameOrNull)
 
-        fun bellowDescTime() = Field(configs.bellowDescTime.nameOrNull)
+        val bellowDescTime get() = Field(configs.bellowDescTime.nameOrNull)
 
-        fun comment() = Field(configs.comment.nameOrNull)
+        val comment get() = Field(configs.comment.nameOrNull)
 
-        fun reply() = Field(configs.reply.nameOrNull)
+        val reply get() = Field(configs.reply.nameOrNull)
 
-        fun share() = Field(configs.share.nameOrNull)
+        val share get() = Field(configs.share.nameOrNull)
 
-        fun collect() = Field(configs.collect.nameOrNull)
+        val collect get() = Field(configs.collect.nameOrNull)
 
-        fun anchorFramework() = Field(configs.anchorFramework.nameOrNull)
+        val anchorFramework get() = Field(configs.anchorFramework.nameOrNull)
 
-        fun bottomBarCommon() = Field(configs.bottomBarCommon.nameOrNull)
+        val bottomBarCommon get() = Field(configs.bottomBarCommon.nameOrNull)
 
-        fun commonButton() = Field(configs.commonButton.nameOrNull)
+        val commonButton get() = Field(configs.commonButton.nameOrNull)
 
-        fun sticker() = Field(configs.sticker.nameOrNull)
+        val sticker get() = Field(configs.sticker.nameOrNull)
 
-        fun aiSearch() = Field(configs.aiSearch.nameOrNull)
+        val aiSearch get() = Field(configs.aiSearch.nameOrNull)
 
-        fun c2Feed() = Field(configs.c2Feed.nameOrNull)
+        val c2Feed get() = Field(configs.c2Feed.nameOrNull)
 
-        fun flow() = Field(configs.flow.nameOrNull)
+        val flow get() = Field(configs.flow.nameOrNull)
 
-        fun nearbyHotComment() = Field(configs.nearbyHotComment.nameOrNull)
+        val nearbyHotComment get() = Field(configs.nearbyHotComment.nameOrNull)
 
-        fun buttonUnfollowFamiliar() = Field(configs.buttonUnfollowFamiliar.nameOrNull)
+        val buttonUnfollowFamiliar get() = Field(configs.buttonUnfollowFamiliar.nameOrNull)
 
-        fun buttonUnfollowFamiliarRec() = Field(configs.buttonUnfollowFamiliarRec.nameOrNull)
+        val buttonUnfollowFamiliarRec get() = Field(configs.buttonUnfollowFamiliarRec.nameOrNull)
 
-        fun coCreatorAuthor() = Field(configs.coCreatorAuthor.nameOrNull)
+        val coCreatorAuthor get() = Field(configs.coCreatorAuthor.nameOrNull)
 
-        fun chapterTag() = Field(configs.chapterTag.nameOrNull)
+        val chapterTag get() = Field(configs.chapterTag.nameOrNull)
 
-        fun ecomTagFriend() = Field(configs.ecomTagFriend.nameOrNull)
+        val ecomTagFriend get() = Field(configs.ecomTagFriend.nameOrNull)
 
-        fun socialNewStylePostTimeBottom() = Field(configs.socialNewStylePostTimeBottom.nameOrNull)
+        val socialNewStylePostTimeBottom get() = Field(configs.socialNewStylePostTimeBottom.nameOrNull)
 
-        fun socialNewStyleMusicBelow() = Field(configs.socialNewStyleMusicBelow.nameOrNull)
+        val socialNewStyleMusicBelow get() = Field(configs.socialNewStyleMusicBelow.nameOrNull)
 
-        fun chapterDetail() = Field(configs.chapterDetail.nameOrNull)
+        val chapterDetail get() = Field(configs.chapterDetail.nameOrNull)
 
-        fun titleTagContainer() = Field(configs.titleTagContainer.nameOrNull)
+        val titleTagContainer get() = Field(configs.titleTagContainer.nameOrNull)
 
-        fun rightMenuLl() = Field(configs.rightMenuLl.nameOrNull)
+        val rightMenuLl get() = Field(configs.rightMenuLl.nameOrNull)
 
-        fun musicMuteCover() = Field(configs.musicMuteCover.nameOrNull)
+        val musicMuteCover get() = Field(configs.musicMuteCover.nameOrNull)
 
-        fun jxLeftBottomLongVideoPlusTitleTag() = Field(configs.jxLeftBottomLongVideoPlusTitleTag.nameOrNull)
+        val jxLeftBottomLongVideoPlusTitleTag get() = Field(configs.jxLeftBottomLongVideoPlusTitleTag.nameOrNull)
 
-        fun bottomBarMix() = Field(configs.bottomBarMix.nameOrNull)
+        val bottomBarMix get() = Field(configs.bottomBarMix.nameOrNull)
 
-        fun bottomBarNormalSearch() = Field(configs.bottomBarNormalSearch.nameOrNull)
+        val bottomBarNormalSearch get() = Field(configs.bottomBarNormalSearch.nameOrNull)
 
-        fun bottomBarCommonPrioritySearch() = Field(configs.bottomBarCommonPrioritySearch.nameOrNull)
+        val bottomBarCommonPrioritySearch get() = Field(configs.bottomBarCommonPrioritySearch.nameOrNull)
 
-        fun jxPick() = Field(configs.jxPick.nameOrNull)
+        val jxPick get() = Field(configs.jxPick.nameOrNull)
 
-        fun bottomBarContainer() = Field(configs.bottomBarContainer.nameOrNull)
+        val bottomBarContainer get() = Field(configs.bottomBarContainer.nameOrNull)
 
-        fun aiCoCreatorsThree() = Field(configs.aiCoCreatorsThree.nameOrNull)
+        val aiCoCreatorsThree get() = Field(configs.aiCoCreatorsThree.nameOrNull)
 
-        fun aigcCocreateStatusTitle() = Field(configs.aigcCocreateStatusTitle.nameOrNull)
+        val aigcCocreateStatusTitle get() = Field(configs.aigcCocreateStatusTitle.nameOrNull)
     }
 
     class FluxComponentDataActionModule internal constructor(
@@ -788,13 +789,13 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun collectCount() = Field(configs.collectCount.nameOrNull)
+        val collectCount get() = Field(configs.collectCount.nameOrNull)
 
-        fun commentCount() = Field(configs.commentCount.nameOrNull)
+        val commentCount get() = Field(configs.commentCount.nameOrNull)
 
-        fun diggCount() = Field(configs.diggCount.nameOrNull)
+        val diggCount get() = Field(configs.diggCount.nameOrNull)
 
-        fun shareCount() = Field(configs.shareCount.nameOrNull)
+        val shareCount get() = Field(configs.shareCount.nameOrNull)
     }
 
     class DownLoadExecutorModule internal constructor(private val configs: Configs.DownLoadExecutor, private val classLoader: ClassLoader) {
@@ -843,11 +844,11 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.getPlayAddr.parameters.valuesListOrNull
         )
 
-        fun hasSuffixWaterMark() = Field(configs.hasSuffixWaterMark.nameOrNull)
+        val hasSuffixWaterMark get() = Field(configs.hasSuffixWaterMark.nameOrNull)
 
-        fun hasWaterMark() = Field(configs.hasWaterMark.nameOrNull)
+        val hasWaterMark get() = Field(configs.hasWaterMark.nameOrNull)
 
-        fun downloadAddr() = Field(configs.downloadAddr.nameOrNull)
+        val downloadAddr get() = Field(configs.downloadAddr.nameOrNull)
     }
 
     class ImageUrlStructModule internal constructor(private val configs: Configs.ImageUrlStruct, private val classLoader: ClassLoader) {
@@ -855,21 +856,25 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun watermarkFreeDownloadUrlList() = Field(
-            configs.watermarkFreeDownloadUrlList.nameOrNull
-        )
+        val watermarkFreeDownloadUrlList
+            get() = Field(
+                configs.watermarkFreeDownloadUrlList.nameOrNull
+            )
 
-        fun urlList() = Field(
-            configs.urlList.nameOrNull
-        )
+        val urlList
+            get() = Field(
+                configs.urlList.nameOrNull
+            )
 
-        fun downloadUrlList() = Field(
-            configs.downloadUrlList.nameOrNull
-        )
+        val downloadUrlList
+            get() = Field(
+                configs.downloadUrlList.nameOrNull
+            )
 
-        fun video() = Field(
-            configs.video.nameOrNull
-        )
+        val video
+            get() = Field(
+                configs.video.nameOrNull
+            )
     }
 
     class FeedResponseHandlerModule internal constructor(
@@ -924,7 +929,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.startDownload.parameters.valuesListOrNull
         )
 
-        fun aweme() = Field(configs.aweme.nameOrNull)
+        val aweme get() = Field(configs.aweme.nameOrNull)
     }
 
     class ABTestServiceImplModule internal constructor(
@@ -968,7 +973,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun actionStatus() = Field(configs.actionStatus.nameOrNull)
+        val actionStatus get() = Field(configs.actionStatus.nameOrNull)
     }
 
     class ActionStatusModule internal constructor(private val configs: Configs.ActionStatus, private val classLoader: ClassLoader) {
@@ -976,11 +981,11 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun grayed() = Field(configs.grayed.nameOrNull)
+        val grayed get() = Field(configs.grayed.nameOrNull)
 
-        fun hidden() = Field(configs.hidden.nameOrNull)
+        val hidden get() = Field(configs.hidden.nameOrNull)
 
-        fun normal() = Field(configs.normal.nameOrNull)
+        val normal get() = Field(configs.normal.nameOrNull)
     }
 
     class GalleryShareHelperModule internal constructor(
@@ -1019,9 +1024,10 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun leftEntranceList() = Field(
-            name = configs.leftEntranceList.nameOrNull
-        )
+        val leftEntranceList
+            get() = Field(
+                name = configs.leftEntranceList.nameOrNull
+            )
 
         fun getLeftEntranceList() = Method(
             configs.getLeftEntranceList.nameOrNull,
@@ -1042,7 +1048,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun entranceId() = Field(configs.entranceId.nameOrNull)
+        val entranceId get() = Field(configs.entranceId.nameOrNull)
 
         companion object {
             const val HOMEPAGE_RIGHT_SEARCH = "homepage_right_search"
@@ -1095,23 +1101,23 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.getId.parameters.valuesListOrNull
         )
 
-        fun toStory() = Field(configs.toStory.nameOrNull)
+        val toStory get() = Field(configs.toStory.nameOrNull)
 
-        fun dislike() = Field(configs.dislike.nameOrNull)
+        val dislike get() = Field(configs.dislike.nameOrNull)
 
-        fun report() = Field(configs.report.nameOrNull)
+        val report get() = Field(configs.report.nameOrNull)
 
-        fun blockPost() = Field(configs.blockPost.nameOrNull)
+        val blockPost get() = Field(configs.blockPost.nameOrNull)
 
-        fun auth() = Field(configs.auth.nameOrNull)
+        val auth get() = Field(configs.auth.nameOrNull)
 
-        fun download() = Field(configs.download.nameOrNull)
+        val download get() = Field(configs.download.nameOrNull)
 
-        fun timingClose() = Field(configs.timingClose.nameOrNull)
+        val timingClose get() = Field(configs.timingClose.nameOrNull)
 
-        fun autoFeed() = Field(configs.autoFeed.nameOrNull)
+        val autoFeed get() = Field(configs.autoFeed.nameOrNull)
 
-        fun autoFeedPad() = Field(configs.autoFeedPad.nameOrNull)
+        val autoFeedPad get() = Field(configs.autoFeedPad.nameOrNull)
     }
 
     class Story25SharePanelConfigModule internal constructor(
@@ -1147,7 +1153,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun line() = Field(configs.line.nameOrNull)
+        val line get() = Field(configs.line.nameOrNull)
     }
 
     class SharePanelBtnModule internal constructor(private val configs: Configs.SharePanelBtn, private val classLoader: ClassLoader) {
@@ -1155,7 +1161,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun key() = Field(configs.key.nameOrNull)
+        val key get() = Field(configs.key.nameOrNull)
     }
 
     class CombineReviseStrategyFactoryModule internal constructor(
@@ -1210,9 +1216,9 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun tips() = Field(configs.tips.nameOrNull)
+        val tips get() = Field(configs.tips.nameOrNull)
 
-        fun tail() = Field(configs.tail.nameOrNull)
+        val tail get() = Field(configs.tail.nameOrNull)
     }
 
     class ShareLinkHelperModule internal constructor(private val configs: Configs.ShareLinkHelper, private val classLoader: ClassLoader) {
@@ -1370,7 +1376,7 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun playStatus() = Field(configs.playStatus.nameOrNull)
+        val playStatus get() = Field(configs.playStatus.nameOrNull)
 
         companion object {
             // const val PLAY_STATUS_IDLE = 0
@@ -1462,9 +1468,9 @@ class DouyinPackage(private val classLoader: ClassLoader, context: Context) {
             configs.class_.nameOrNull?.toClass(classLoader)
         }
 
-        fun dismissWithSurface() = Field(configs.dismissWithSurface.nameOrNull)
+        val dismissWithSurface get() = Field(configs.dismissWithSurface.nameOrNull)
 
-        fun enterMethod() = Field(configs.enterMethod.nameOrNull)
+        val enterMethod get() = Field(configs.enterMethod.nameOrNull)
 
         companion object {
             const val ENTER_METHOD_SLIDE_UP = "slide_up"

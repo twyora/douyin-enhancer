@@ -3,10 +3,9 @@ package io.github.twyora.douyinenhancer.hook.feed
 import com.highcapable.kavaref.extension.createInstance
 import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.hook.core.YukiHookCreator
-import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
-import io.github.twyora.douyinenhancer.hook.DouyinPackage
+import io.github.twyora.douyinenhancer.hook.DouyinBaseHooker
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.utils.Reflect.getField
 import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
@@ -21,19 +20,16 @@ import io.github.twyora.douyinenhancer.utils.Reflect.setField
  * Fix #255: In-today-publish feed media does not allow download
  */
 @HookOnMainProcess
-object InTodayPublishDownloadUnfilterHooker : YukiBaseHooker() {
+object InTodayPublishDownloadUnfilterHooker : DouyinBaseHooker() {
     private val TAG = this::class.simpleName
-
-    private val packageInstance
-        get() = DouyinPackage.instance
 
     private val verbose
         get() = !ConfigManager.module.verboseDisabled.value
 
     val downloadId by lazy {
-        with(packageInstance.lppConfigModuleId) {
+        with(douyin.lppConfigModuleId) {
             selfClass?.getStaticFieldOrNull(
-                download()
+                download
             )?.invokeMethodOrNull<String>(
                 getId()
             )
@@ -46,7 +42,7 @@ object InTodayPublishDownloadUnfilterHooker : YukiBaseHooker() {
             return
         }
 
-        if (packageInstance.hostVersionCode() < 400301) {
+        if (douyin.hostVersionCode() < 400301) {
             // The old story panel function group list implementation
             //  is completely removed starting from host version 40.3.0.
             // Filtering here is appropriate.
@@ -66,7 +62,7 @@ object InTodayPublishDownloadUnfilterHooker : YukiBaseHooker() {
     }
 
     private fun installDownloadIntoLegacyStoryPanelFunctionGroupListHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
-        check(packageInstance.hostVersionCode() < 400301)
+        check(douyin.hostVersionCode() < 400301)
 
         // In general, hardcoding a host-sourced feature list is unacceptable.
         // The correct approach is to fetch the list from the host’s data source.
@@ -74,37 +70,37 @@ object InTodayPublishDownloadUnfilterHooker : YukiBaseHooker() {
         // Since the relevant host implementation is removed in later versions, this list does not need ongoing maintenance.
         // Having reached our so‑called maintainability objective, we tolerate this imperfect implementation for now.
         val defaultFunctionGroupList by lazy {
-            with(packageInstance.lppConfigModuleId) {
+            with(douyin.lppConfigModuleId) {
                 val toStoryId = selfClass?.getStaticField(
-                    toStory()
+                    toStory
                 )?.invokeMethod<String>(getId())
 
                 val dislikeId = selfClass?.getStaticField(
-                    dislike()
+                    dislike
                 )?.invokeMethod<String>(getId())
 
                 val reportId = selfClass?.getStaticField(
-                    report()
+                    report
                 )?.invokeMethod<String>(getId())
 
                 val blockPostId = selfClass?.getStaticField(
-                    blockPost()
+                    blockPost
                 )?.invokeMethod<String>(getId())
 
                 val authId = selfClass?.getStaticField(
-                    auth()
+                    auth
                 )?.invokeMethod<String>(getId())
 
                 val timingCloseId = selfClass?.getStaticField(
-                    timingClose()
+                    timingClose
                 )?.invokeMethod<String>(getId())
 
                 val autoFeedId = selfClass?.getStaticField(
-                    autoFeed()
+                    autoFeed
                 )?.invokeMethod<String>(getId())
 
                 val autoFeedPadId = selfClass?.getStaticField(
-                    autoFeedPad()
+                    autoFeedPad
                 )?.invokeMethod<String>(getId())
 
                 listOfNotNull(
@@ -126,11 +122,11 @@ object InTodayPublishDownloadUnfilterHooker : YukiBaseHooker() {
         )
 
         requireNotNull(
-            packageInstance.story25LongPressPanelConfig.selfClass
+            douyin.story25LongPressPanelConfig.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.story25LongPressPanelConfig.getFunctionGroupList()
+            douyin.story25LongPressPanelConfig.getFunctionGroupList()
         ).intercept {
             val functionGroupList = proceed<List<List<*>?>?>()
 
@@ -173,11 +169,11 @@ object InTodayPublishDownloadUnfilterHooker : YukiBaseHooker() {
 
     private fun installDownloadIntoSharePanelConfigHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.sharePanelFuncConfig.selfClass
+            douyin.sharePanelFuncConfig.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.sharePanelFuncConfig.getFuncConfig()
+            douyin.sharePanelFuncConfig.getFuncConfig()
         ).intercept {
             // A list of lines; each item represents a button rendered in a distinct region on the panel.
             val shareLines = proceed<MutableList<Any?>>() ?: run {
@@ -188,11 +184,11 @@ object InTodayPublishDownloadUnfilterHooker : YukiBaseHooker() {
             // Look for a download button among these lines
             val allowDownload = shareLines.any { shareLine ->
                 val shareBtns = shareLine?.getField<List<*>>(
-                    packageInstance.sharePanelLine.line()
+                    douyin.sharePanelLine.line
                 )
                 shareBtns?.any { btn ->
                     btn?.getFieldOrNull(
-                        packageInstance.sharePanelBtn.key()
+                        douyin.sharePanelBtn.key
                     ) == downloadId
                 } ?: false
             }
@@ -202,9 +198,9 @@ object InTodayPublishDownloadUnfilterHooker : YukiBaseHooker() {
                     // If none is found, create a download button, wrap it as a list,
                     //  add it to the region line, then append to the final result.
 
-                    val downloadBtn = packageInstance.sharePanelBtn.selfClass?.createInstance()?.apply {
+                    val downloadBtn = douyin.sharePanelBtn.selfClass?.createInstance()?.apply {
                         this.setField(
-                            packageInstance.sharePanelBtn.key(),
+                            douyin.sharePanelBtn.key,
                             downloadId
                         )
                     }
@@ -213,9 +209,9 @@ object InTodayPublishDownloadUnfilterHooker : YukiBaseHooker() {
                         return@addDownloadLine
                     }
 
-                    val downloadLine = packageInstance.sharePanelLine.selfClass?.createInstance()?.apply {
+                    val downloadLine = douyin.sharePanelLine.selfClass?.createInstance()?.apply {
                         this.setField(
-                            packageInstance.sharePanelLine.line(),
+                            douyin.sharePanelLine.line,
                             listOf(downloadBtn)
                         )
                     }
@@ -241,11 +237,11 @@ object InTodayPublishDownloadUnfilterHooker : YukiBaseHooker() {
     private fun installDownloadIntoStoryPanelAllowlistHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         // We also need to handle whitelist validation for buttons shown on the story panel.
         requireNotNull(
-            packageInstance.story25SharePanelConfig.selfClass
+            douyin.story25SharePanelConfig.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.story25SharePanelConfig.getOtherFunctionWhiteList()
+            douyin.story25SharePanelConfig.getOtherFunctionWhiteList()
         ).intercept {
             val whiteList = proceed<List<*>>()
 

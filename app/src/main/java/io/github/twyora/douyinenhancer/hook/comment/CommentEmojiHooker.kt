@@ -7,11 +7,10 @@ import androidx.core.graphics.createBitmap
 import com.highcapable.kavaref.extension.createInstance
 import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.hook.core.YukiHookCreator
-import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import com.shakster.gifkt.GifEncoder
 import io.github.twyora.douyinenhancer.config.ConfigManager
-import io.github.twyora.douyinenhancer.hook.DouyinPackage
+import io.github.twyora.douyinenhancer.hook.DouyinBaseHooker
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.utils.HookTransaction
 import io.github.twyora.douyinenhancer.utils.Reflect.getField
@@ -31,14 +30,11 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 
 @HookOnMainProcess
-object CommentEmojiHooker : YukiBaseHooker() {
+object CommentEmojiHooker : DouyinBaseHooker() {
     private val TAG = this::class.simpleName
 
     private val verbose
         get() = !ConfigManager.module.verboseDisabled.value
-
-    private val packageInstance
-        get() = DouyinPackage.instance
 
     override fun onHook() {
         if (!ConfigManager.save.unlockCommentEmoji.value) {
@@ -77,27 +73,27 @@ object CommentEmojiHooker : YukiBaseHooker() {
 
     private fun installSaveEmojiToAlbumButtonHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.saveImageActionItem.selfClass
+            douyin.saveImageActionItem.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.saveImageActionItem.isVisible()
+            douyin.saveImageActionItem.isVisible()
         ).intercept {
             val comment = instance.getField(
-                packageInstance.commentLongPressItemModel.commentActionParams()
+                douyin.commentLongPressItemModel.commentActionParams
             )?.getField(
-                packageInstance.commentActionParams.comment()
+                douyin.commentActionParams.comment
             ) ?: run {
                 YLog.error("$TAG: comment from save image action item is null")
                 return@intercept proceed()
             }
 
             val emojiUrls = comment.getField(
-                packageInstance.comment.emoji()
+                douyin.comment.emoji
             )?.getField(
-                packageInstance.emoji.animateUrl()
+                douyin.emoji.animateUrl
             )?.getField<List<String>>(
-                packageInstance.urlModel.urlList()
+                douyin.urlModel.urlList
             )?.takeIf {
                 it.isNotEmpty()
             }?.also {
@@ -120,27 +116,27 @@ object CommentEmojiHooker : YukiBaseHooker() {
 
     private fun installClickSaveEmojiToAlbumButtonCallbackHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.saveImageActionItem.selfClass
+            douyin.saveImageActionItem.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.saveImageActionItem.onClick()
+            douyin.saveImageActionItem.onClick()
         ).intercept {
             val comment = instance.getField(
-                packageInstance.commentLongPressItemModel.commentActionParams()
+                douyin.commentLongPressItemModel.commentActionParams
             )?.getField(
-                packageInstance.commentActionParams.comment()
+                douyin.commentActionParams.comment
             ) ?: run {
                 YLog.error("$TAG: comment from ${instance::class.qualifiedName} is null")
                 return@intercept proceed()
             }
 
             val emojiUrls = comment.getField(
-                packageInstance.comment.emoji()
+                douyin.comment.emoji
             )?.getField(
-                packageInstance.emoji.animateUrl()
+                douyin.emoji.animateUrl
             )?.getField<List<String>>(
-                packageInstance.urlModel.urlList()
+                douyin.urlModel.urlList
             ) ?: return@intercept proceed()
 
             if (emojiUrls.isEmpty()) {
@@ -163,21 +159,21 @@ object CommentEmojiHooker : YukiBaseHooker() {
 
     private fun installEmojiDownloadedCallbackHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.commentImageSaveDownloadListener.selfClass
+            douyin.commentImageSaveDownloadListener.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.commentImageSaveDownloadListener.onSuccessed()
+            douyin.commentImageSaveDownloadListener.onSuccessed()
         ).intercept {
             val downloadInfo = args.firstOrNull {
-                packageInstance.downloadInfo.selfClass?.isInstance(it) == true
+                douyin.downloadInfo.selfClass?.isInstance(it) == true
             } ?: run {
                 YLog.error("$TAG: downloadInfo not found in argument list")
                 return@intercept proceed()
             }
 
             val dlUrl = downloadInfo.getField<String>(
-                packageInstance.downloadInfo.url()
+                douyin.downloadInfo.url
             ) ?: run {
                 YLog.error("$TAG: download url from download info is null, skipping emoji handling")
                 return@intercept proceed()
@@ -185,7 +181,7 @@ object CommentEmojiHooker : YukiBaseHooker() {
 
             // downloaded file save path
             val sourcePath = downloadInfo.invokeMethod<String?>(
-                packageInstance.downloadInfo.getTargetFilePath()
+                douyin.downloadInfo.getTargetFilePath()
             ) ?: run {
                 YLog.error("$TAG: downloaded emoji file path is null")
                 return@intercept proceed()
@@ -214,8 +210,8 @@ object CommentEmojiHooker : YukiBaseHooker() {
                 YLog.info("$TAG: source MIME type is animated HEIF, converting to GIF")
 
                 val gifTempPath = "${
-                    packageInstance.ugFileUtils.selfClass?.invokeStaticMethod<String>(
-                        packageInstance.ugFileUtils.getStorageDir(),
+                    douyin.ugFileUtils.selfClass?.invokeStaticMethod<String>(
+                        douyin.ugFileUtils.getStorageDir(),
                         "/comment/images",
                         false
                     )
@@ -231,8 +227,8 @@ object CommentEmojiHooker : YukiBaseHooker() {
             }
 
             // copy to album
-            val saveFilePath = packageInstance.ugFileUtils.selfClass?.invokeStaticMethod<String>(
-                packageInstance.ugFileUtils.getExternalStorageDir(),
+            val saveFilePath = douyin.ugFileUtils.selfClass?.invokeStaticMethod<String>(
+                douyin.ugFileUtils.getExternalStorageDir(),
                 "/douyin/comment",
                 false,
                 false
@@ -247,31 +243,31 @@ object CommentEmojiHooker : YukiBaseHooker() {
                 return@intercept proceed()
             }
 
-            val cpRet = packageInstance.ugFileUtils.selfClass?.invokeStaticMethod<Boolean>(
-                packageInstance.ugFileUtils.copyFile(),
+            val cpRet = douyin.ugFileUtils.selfClass?.invokeStaticMethod<Boolean>(
+                douyin.ugFileUtils.copyFile(),
                 fileToSave,
                 saveFilePath,
                 false,
                 null,
                 instance.getField(
-                    packageInstance.commentImageSaveDownloadListener.listenerProviderParam()
+                    douyin.commentImageSaveDownloadListener.listenerProviderParam
                 )?.getField(
-                    packageInstance.listenerProviderParam.cert()
+                    douyin.listenerProviderParam.cert
                 )
             )
 
             // shows success dialog
             val context = instance.getField(
-                packageInstance.commentImageSaveDownloadListener.listenerProviderParam()
+                douyin.commentImageSaveDownloadListener.listenerProviderParam
             )?.getField<Context>(
-                packageInstance.listenerProviderParam.context()
+                douyin.listenerProviderParam.context
             ) ?: run {
                 YLog.error("$TAG: Context from download listener is null")
                 return@intercept proceed()
             }
 
             instance.invokeMethodOnly(
-                packageInstance.commentImageSaveDownloadListener.notifyResult(),
+                douyin.commentImageSaveDownloadListener.notifyResult(),
                 context,
                 cpRet
             )
@@ -290,11 +286,11 @@ object CommentEmojiHooker : YukiBaseHooker() {
 
     private fun installCreateUriHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.ugFileUtils.selfClass
+            douyin.ugFileUtils.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.ugFileUtils.createUri()
+            douyin.ugFileUtils.createUri()
         ).intercept {
             val uriRet = proceed<Uri?>()
             // original createUri succeeded
@@ -329,16 +325,16 @@ object CommentEmojiHooker : YukiBaseHooker() {
                 filePath.lastIndexOf(File.separator) + 1
             )
 
-            val context = packageInstance.ugFileUtils.selfClass?.getStaticField<Context>(
-                packageInstance.ugFileUtils.context()
+            val context = douyin.ugFileUtils.selfClass?.getStaticField<Context>(
+                douyin.ugFileUtils.context
             ) ?: run {
                 YLog.error("$TAG: Context from ugFileUtils is null")
                 return@intercept uriRet
             }
             val tokenCert = args[3]
 
-            val finalUri = packageInstance.ugFileUtils.selfClass?.invokeStaticMethod<Uri>(
-                packageInstance.ugFileUtils.getImageUri(),
+            val finalUri = douyin.ugFileUtils.selfClass?.invokeStaticMethod<Uri>(
+                douyin.ugFileUtils.getImageUri(),
                 context,
                 fileName,
                 fileMimeType,
@@ -368,34 +364,34 @@ object CommentEmojiHooker : YukiBaseHooker() {
 
     private fun injectEmojiUrls(comment: Any, emojiUrls: List<String>) {
         var imageList = comment.getField<List<*>>(
-            packageInstance.comment.imageList()
+            douyin.comment.imageList
         )
         if (imageList.isNullOrEmpty()) {
-            val newStruct = packageInstance.commentImageStruct.selfClass?.createInstance()
+            val newStruct = douyin.commentImageStruct.selfClass?.createInstance()
             imageList = listOf(newStruct)
             comment.setField(
-                packageInstance.comment.imageList(),
+                douyin.comment.imageList,
                 imageList
             )
         }
 
         val targetStruct = imageList[0]
         var urlModel = targetStruct?.getField(
-            packageInstance.commentImageStruct.downloadUrl()
+            douyin.commentImageStruct.downloadUrl
         )
         if (urlModel == null) {
-            urlModel = packageInstance.urlModel.selfClass?.createInstance()
+            urlModel = douyin.urlModel.selfClass?.createInstance()
             targetStruct?.setField(
-                packageInstance.commentImageStruct.downloadUrl(),
+                douyin.commentImageStruct.downloadUrl,
                 urlModel
             )
         }
-        urlModel?.setField(packageInstance.urlModel.urlList(), emojiUrls)
+        urlModel?.setField(douyin.urlModel.urlList, emojiUrls)
     }
 
     private fun convertMedia2Gif(mediaPath: String, gifPath: String): Boolean {
-        val heifImage = packageInstance.heifImage.selfClass?.invokeStaticMethod(
-            packageInstance.heifImage.create(),
+        val heifImage = douyin.heifImage.selfClass?.invokeStaticMethod(
+            douyin.heifImage.create(),
             File(mediaPath).readBytes()
         )
         if (heifImage == null) {
@@ -405,25 +401,25 @@ object CommentEmojiHooker : YukiBaseHooker() {
 
         try {
             val frameCount = heifImage.invokeMethod<Int>(
-                packageInstance.heifImage.getFrameCount()
+                douyin.heifImage.getFrameCount()
             ) ?: run {
                 YLog.error("$TAG: frame count is null")
                 return false
             }
             val frameDuration = heifImage.invokeMethod<IntArray>(
-                packageInstance.heifImage.getFrameDurations()
+                douyin.heifImage.getFrameDurations()
             ) ?: run {
                 YLog.error("$TAG: frame durations is null")
                 return false
             }
             val frameWidth = heifImage.invokeMethod<Int>(
-                packageInstance.heifImage.getWidth()
+                douyin.heifImage.getWidth()
             ) ?: run {
                 YLog.error("$TAG: frame width is null")
                 return false
             }
             val frameHeight = heifImage.invokeMethod<Int>(
-                packageInstance.heifImage.getHeight()
+                douyin.heifImage.getHeight()
             ) ?: run {
                 YLog.error("$TAG: frame height is null")
                 return false
@@ -434,7 +430,7 @@ object CommentEmojiHooker : YukiBaseHooker() {
             GifEncoder(SystemFileSystem.sink(Path(gifPath)).buffered()).use { gifEncoder ->
                 for (i in 0 until frameCount) {
                     val heifFrame = heifImage.invokeMethod(
-                        packageInstance.heifImage.getFrame(),
+                        douyin.heifImage.getFrame(),
                         i
                     )
                     if (heifFrame == null) {
@@ -445,7 +441,7 @@ object CommentEmojiHooker : YukiBaseHooker() {
                     val frameBitmap = createBitmap(frameWidth, frameHeight)
                     try {
                         heifFrame.invokeMethodOnly(
-                            packageInstance.heifFrame.renderFrame(),
+                            douyin.heifFrame.renderFrame(),
                             frameWidth,
                             frameHeight,
                             frameBitmap
@@ -455,7 +451,7 @@ object CommentEmojiHooker : YukiBaseHooker() {
                         YLog.error("$TAG: failed to render or write frame $i", e)
                     } finally {
                         heifFrame.invokeMethodOnlyQuietly(
-                            packageInstance.heifFrame.dispose()
+                            douyin.heifFrame.dispose()
                         )
                         frameBitmap.recycle()
                     }
@@ -467,7 +463,7 @@ object CommentEmojiHooker : YukiBaseHooker() {
             return false
         } finally {
             heifImage.invokeMethodOnlyQuietly(
-                packageInstance.heifImage.dispose()
+                douyin.heifImage.dispose()
             )
         }
     }

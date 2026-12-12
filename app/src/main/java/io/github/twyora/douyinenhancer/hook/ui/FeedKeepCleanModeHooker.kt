@@ -2,20 +2,17 @@ package io.github.twyora.douyinenhancer.hook.ui
 
 import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.hook.core.YukiHookCreator
-import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
+import io.github.twyora.douyinenhancer.hook.DouyinBaseHooker
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.utils.Reflect.getField
 import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
-object FeedKeepCleanModeHooker : YukiBaseHooker() {
+object FeedKeepCleanModeHooker : DouyinBaseHooker() {
     private val TAG = this::class.simpleName
-
-    private val packageInstance
-        get() = DouyinPackage.instance
 
     override fun onHook() {
         if (!ConfigManager.ui.keepCleanMode.value) {
@@ -33,11 +30,11 @@ object FeedKeepCleanModeHooker : YukiBaseHooker() {
 
     private fun installDismissWindowHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.pinchViewModel.selfClass
+            douyin.pinchViewModel.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.pinchViewModel.dismissWindow()
+            douyin.pinchViewModel.dismissWindow()
         ).intercept {
             // NOTE: null: state-reset signal
             val dismiss = args.firstNotNullOfOrNull {
@@ -62,27 +59,27 @@ object FeedKeepCleanModeHooker : YukiBaseHooker() {
 
     private fun installDismissWindowEventHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.pinchViewModel.selfClass
+            douyin.pinchViewModel.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.pinchViewModel.setDismissWindowEvent()
+            douyin.pinchViewModel.setDismissWindowEvent()
         ).intercept {
             val event = args.firstOrNull {
-                packageInstance.dismissWindowEvent.selfClass?.isInstance(it) == true
+                douyin.dismissWindowEvent.selfClass?.isInstance(it) == true
             } ?: run {
                 YLog.error("$TAG: dismissWindowEvent argument not found in argument list")
                 return@intercept proceed()
             }
 
             val dismissWithSurface = event.getField<Boolean>(
-                packageInstance.dismissWindowEvent.dismissWithSurface()
+                douyin.dismissWindowEvent.dismissWithSurface
             ) ?: run {
                 YLog.error("$TAG: dismissWithSurface field is null in event")
                 return@intercept proceed()
             }
             val enterMethod = event.getField<String>(
-                packageInstance.dismissWindowEvent.enterMethod()
+                douyin.dismissWindowEvent.enterMethod
             ) ?: run {
                 YLog.error("$TAG: enterMethod field is null in event")
                 return@intercept proceed()
