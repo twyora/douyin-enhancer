@@ -26,13 +26,19 @@ object PurifyShareLinkHooker : YukiBaseHooker() {
             return
         }
 
-        installPurifyShareLinkHook()
+        installPurifyShareLinkHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install purify share link hook", throwable)
+        }
     }
 
-    private fun installPurifyShareLinkHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.shareLinkHelper.selfClass?.resolveMethod(
+    private fun installPurifyShareLinkHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.shareLinkHelper.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.shareLinkHelper.copyLink()
-        )?.intercept {
+        ).intercept {
             val config = args.firstOrNull {
                 packageInstance.shareLinkConfig.selfClass?.isInstance(it) == true
             } ?: run {
@@ -52,7 +58,7 @@ object PurifyShareLinkHooker : YukiBaseHooker() {
             )
 
             proceed()
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to purify share link", throwable)
             }

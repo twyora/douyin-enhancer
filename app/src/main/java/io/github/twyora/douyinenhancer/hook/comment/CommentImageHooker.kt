@@ -1,6 +1,7 @@
 package io.github.twyora.douyinenhancer.hook.comment
 
 import com.highcapable.yukihookapi.extension.kavaref.intercept
+import com.highcapable.yukihookapi.hook.core.YukiHookCreator
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
@@ -25,9 +26,19 @@ object CommentImageHooker : YukiBaseHooker() {
             return
         }
 
-        packageInstance.commentImageStruct.selfClass?.resolveMethod(
+        installOverrideDownloadUrlHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install override download url hook", throwable)
+        }
+    }
+
+    private fun installOverrideDownloadUrlHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.commentImageStruct.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.commentImageStruct.getDownloadUrl()
-        )?.intercept {
+        ).intercept {
             val originUrl = instance.getField(
                 packageInstance.commentImageStruct.originUrl()
             )?.also {
@@ -37,7 +48,7 @@ object CommentImageHooker : YukiBaseHooker() {
             }
 
             originUrl ?: proceed()
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to override download url with origin url", throwable)
             }

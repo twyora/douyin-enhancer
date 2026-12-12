@@ -23,15 +23,22 @@ object FeedKeepCleanModeHooker : YukiBaseHooker() {
             return
         }
 
-        installDismissWindowHook()
-        installDismissWindowEventHook()
+        installDismissWindowHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install dismiss window hook", throwable)
+        }
+        installDismissWindowEventHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install dismiss window event hook", throwable)
+        }
     }
 
-    private fun installDismissWindowHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        // Why does ktlint convert block returns to expression bodies sometimes, but not always?
-        return packageInstance.pinchViewModel.selfClass?.resolveMethod(
+    private fun installDismissWindowHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.pinchViewModel.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.pinchViewModel.dismissWindow()
-        )?.intercept {
+        ).intercept {
             // NOTE: null: state-reset signal
             val dismiss = args.firstNotNullOfOrNull {
                 it as? Boolean
@@ -46,17 +53,21 @@ object FeedKeepCleanModeHooker : YukiBaseHooker() {
             } else {
                 proceed()
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to hook clean-mode exit", throwable)
             }
         }
     }
 
-    private fun installDismissWindowEventHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.pinchViewModel.selfClass?.resolveMethod(
+    private fun installDismissWindowEventHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.pinchViewModel.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.pinchViewModel.setDismissWindowEvent()
-        )?.intercept {
+        ).intercept {
             val event = args.firstOrNull {
                 packageInstance.dismissWindowEvent.selfClass?.isInstance(it) == true
             } ?: run {
@@ -86,7 +97,7 @@ object FeedKeepCleanModeHooker : YukiBaseHooker() {
             } else {
                 proceed()
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to hook dismiss event publisher", throwable)
             }

@@ -89,19 +89,23 @@ object FeedComponentHooker : YukiBaseHooker() {
             YLog.info("$TAG: playback component block is disabled, skipping hook")
             return
         }
-        installPlaybackComponentBlockHook()
+        installPlaybackComponentBlockHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install playback component block hook", throwable)
+        }
     }
 
-    private fun installPlaybackComponentBlockHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        // Prevents ktlint from collapsing this function into an expression;
-        //  hold this rewrite until I figure out ktlint’s behavior
-        return packageInstance.fluxComponentDataAction.selfClass?.resolveMethod(
+    private fun installPlaybackComponentBlockHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.fluxComponentDataAction.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.fluxComponentDataAction.getSet()
-        )?.intercept {
+        ).intercept {
             proceed<MutableSet<*>>()?.apply {
                 removeAll(blockComponentItems)
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to block playback components", throwable)
             }

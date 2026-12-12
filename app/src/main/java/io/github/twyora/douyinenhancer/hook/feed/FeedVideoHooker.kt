@@ -1,6 +1,7 @@
 package io.github.twyora.douyinenhancer.hook.feed
 
 import com.highcapable.yukihookapi.extension.kavaref.intercept
+import com.highcapable.yukihookapi.hook.core.YukiHookCreator
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
@@ -25,9 +26,19 @@ object FeedVideoHooker : YukiBaseHooker() {
             return
         }
 
-        packageInstance.miscDownloadAddrUtil.selfClass?.resolveMethod(
+        installOverrideDownloadAddrWithPlayAddrHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install override download addr with play addr hook", throwable)
+        }
+    }
+
+    private fun installOverrideDownloadAddrWithPlayAddrHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.miscDownloadAddrUtil.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.miscDownloadAddrUtil.getSuffixSceneDownloadAddr()
-        )?.intercept {
+        ).intercept {
             val aweme = args.firstOrNull {
                 packageInstance.aweme.selfClass?.isInstance(it) == true
             } ?: run {
@@ -44,7 +55,7 @@ object FeedVideoHooker : YukiBaseHooker() {
                     YLog.debug("$TAG: play addr present, override result with play addr")
                 }
             } ?: proceed()
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to override download addr with play addr", throwable)
             }

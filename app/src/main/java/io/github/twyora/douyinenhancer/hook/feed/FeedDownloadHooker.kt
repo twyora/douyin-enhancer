@@ -35,35 +35,27 @@ object FeedDownloadHooker : YukiBaseHooker() {
 
         HookTransaction.begin {
             install {
-                runCatching {
-                    requireNotNull(
-                        installForceActionStatusNormalHook()
-                    )
-                }
+                installForceActionStatusNormalHook()
             }
             install {
-                runCatching {
-                    requireNotNull(
-                        installOverrideAwemeDownloadStatusHook()
-                    )
-                }
+                installOverrideAwemeDownloadStatusHook()
             }
             install {
-                runCatching {
-                    requireNotNull(
-                        installOverridePrivacyVideoDownloadStatusHook()
-                    )
-                }
+                installOverridePrivacyVideoDownloadStatusHook()
             }
         }.onFailure { throwable ->
             YLog.error("$TAG: failed to install feed download hooks", throwable)
         }
     }
 
-    private fun installForceActionStatusNormalHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.absPermissionChecker.selfClass?.resolveMethod(
+    private fun installForceActionStatusNormalHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.absPermissionChecker.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.absPermissionChecker.getActionCheckResult()
-        )?.intercept {
+        ).intercept {
             val actionCheckResult = proceed() ?: run {
                 YLog.warn(
                     "$TAG: action permission check result is null"
@@ -91,17 +83,21 @@ object FeedDownloadHooker : YukiBaseHooker() {
                 )
             }
             actionCheckResult
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to force feed download status to normal", throwable)
             }
         }
     }
 
-    private fun installOverrideAwemeDownloadStatusHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.galleryShareHelper.selfClass?.resolveMethod(
+    private fun installOverrideAwemeDownloadStatusHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.galleryShareHelper.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.galleryShareHelper.startDownload()
-        )?.intercept {
+        ).intercept {
             val aweme = args.firstOrNull {
                 packageInstance.aweme.selfClass?.isInstance(it) == true
             } ?: run {
@@ -128,17 +124,21 @@ object FeedDownloadHooker : YukiBaseHooker() {
                 )
             }
             proceed()
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to reset aweme download status", throwable)
             }
         }
     }
 
-    private fun installOverridePrivacyVideoDownloadStatusHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.sharePrivacyVideoApi.selfClass?.resolveMethod(
+    private fun installOverridePrivacyVideoDownloadStatusHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.sharePrivacyVideoApi.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.sharePrivacyVideoApi.getDownloadStatus()
-        )?.intercept {
+        ).intercept {
             val itemId = args.firstNotNullOfOrNull {
                 it as? String
             }
@@ -167,7 +167,7 @@ object FeedDownloadHooker : YukiBaseHooker() {
                 YLog.error("$TAG: wrapped allowed-download response is null")
                 return@intercept proceed()
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to bypass privacy video download status check", throwable)
             }

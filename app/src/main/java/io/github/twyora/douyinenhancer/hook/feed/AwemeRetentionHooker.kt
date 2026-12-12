@@ -27,15 +27,19 @@ object AwemeRetentionHooker : YukiBaseHooker() {
             return
         }
 
-        installBlockAwemeReviseHook()
+        installBlockAwemeReviseHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install block aweme revise hook", throwable)
+        }
     }
 
-    private fun installBlockAwemeReviseHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        // Prevents ktlint from collapsing this function into an expression;
-        //  hold this rewrite until I figure out ktlint’s behavior
-        return packageInstance.combineReviseStrategyFactory.selfClass?.resolveMethod(
+    private fun installBlockAwemeReviseHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.combineReviseStrategyFactory.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.combineReviseStrategyFactory.getStrategy()
-        )?.intercept {
+        ).intercept {
             val action = args.last {
                 it is Int
             } as Int
@@ -47,7 +51,7 @@ object AwemeRetentionHooker : YukiBaseHooker() {
             } else {
                 proceed()
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to intercept aweme revise strategy", throwable)
             }

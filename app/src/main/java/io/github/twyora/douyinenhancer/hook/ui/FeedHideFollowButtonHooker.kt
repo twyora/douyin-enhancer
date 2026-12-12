@@ -28,28 +28,24 @@ object FeedHideFollowButtonHooker : YukiBaseHooker() {
 
         HookTransaction.begin {
             install {
-                runCatching {
-                    requireNotNull(
-                        installHideFollowButtonHook()
-                    )
-                }
+                installHideFollowButtonHook()
             }
             install {
-                runCatching {
-                    requireNotNull(
-                        installBlockFollowHook()
-                    )
-                }
+                installBlockFollowHook()
             }
         }.onFailure { throwable ->
             YLog.error("$TAG: failed to install hide follow button hooks", throwable)
         }
     }
 
-    private fun installHideFollowButtonHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.feedAvatarPresenter.selfClass?.resolveMethod(
+    private fun installHideFollowButtonHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.feedAvatarPresenter.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.feedAvatarPresenter.updateFollowView()
-        )?.intercept {
+        ).intercept {
             val followStatusIndex = args.indexOfFirst {
                 it is Int
             }.takeIf {
@@ -73,18 +69,22 @@ object FeedHideFollowButtonHooker : YukiBaseHooker() {
             } else {
                 proceed()
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to hide follow button", throwable)
             }
         }
     }
 
-    private fun installBlockFollowHook(): YukiHookCreator.MemberHooker<*>.Handle? {
+    private fun installBlockFollowHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         // Fix #242: Tapping the hidden follow area still triggers follow.
-        return packageInstance.feedAvatarPresenter.selfClass?.resolveMethod(
+        requireNotNull(
+            packageInstance.feedAvatarPresenter.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.feedAvatarPresenter.performFollow()
-        )?.intercept {
+        ).intercept {
             if (verbose) {
                 val source = args.firstNotNullOfOrNull {
                     it as? String
@@ -92,7 +92,7 @@ object FeedHideFollowButtonHooker : YukiBaseHooker() {
                 YLog.debug("$TAG: blocking follow action from $source")
             }
             false
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to block follow action", throwable)
             }

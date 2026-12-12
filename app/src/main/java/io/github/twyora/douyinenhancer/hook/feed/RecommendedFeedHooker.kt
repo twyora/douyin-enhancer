@@ -1,6 +1,7 @@
 package io.github.twyora.douyinenhancer.hook.feed
 
 import com.highcapable.yukihookapi.extension.kavaref.intercept
+import com.highcapable.yukihookapi.hook.core.YukiHookCreator
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
@@ -63,12 +64,21 @@ object RecommendedFeedHooker : YukiBaseHooker() {
         if (!ConfigManager.recommendedFeedFilter.mainSwitch.value) {
             YLog.info("$TAG: recommended feed filter master switch disabled, skip feed filter hook")
             return
-        } // end unvalidated filter condition
+        }
 
-        // begin unvalidated filter condition
-        packageInstance.feedResponseHandler.selfClass?.resolveMethod(
+        installFilterRecommendedFeedAwemeHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install recommended feed aweme filter hook", throwable)
+        }
+    }
+
+    private fun installFilterRecommendedFeedAwemeHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.feedResponseHandler.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.feedResponseHandler.processAwemeList()
-        )?.intercept {
+        ).intercept {
             val awemeList = args.firstNotNullOfOrNull {
                 it as? MutableList<*>
             } ?: run {
@@ -115,7 +125,7 @@ object RecommendedFeedHooker : YukiBaseHooker() {
             }
 
             proceed()
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to filter recommended feed aweme", throwable)
             }

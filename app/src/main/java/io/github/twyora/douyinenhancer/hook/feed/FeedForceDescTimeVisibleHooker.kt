@@ -25,15 +25,19 @@ object FeedForceDescTimeVisibleHooker : YukiBaseHooker() {
             return
         }
 
-        installForceDescTimeVisibleHook()
+        installForceDescTimeVisibleHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install force description time visible hook", throwable)
+        }
     }
 
-    private fun installForceDescTimeVisibleHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        // Prevents ktlint from collapsing this function into an expression;
-        //  hold this rewrite until I figure out ktlint’s behavior
-        return packageInstance.feedBellowDescTimeComponentRegister.selfClass?.resolveMethod(
+    private fun installForceDescTimeVisibleHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.feedBellowDescTimeComponentRegister.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.feedBellowDescTimeComponentRegister.shouldBind()
-        )?.intercept {
+        ).intercept {
             val visible = proceed<Boolean>()
 
             if (visible != true) {
@@ -42,7 +46,7 @@ object FeedForceDescTimeVisibleHooker : YukiBaseHooker() {
             } else {
                 visible
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to force description time visibility", throwable)
             }

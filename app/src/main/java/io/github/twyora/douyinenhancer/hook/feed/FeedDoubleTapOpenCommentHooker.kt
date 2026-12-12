@@ -2,6 +2,7 @@ package io.github.twyora.douyinenhancer.hook.feed
 
 import com.highcapable.kavaref.extension.createInstance
 import com.highcapable.yukihookapi.extension.kavaref.intercept
+import com.highcapable.yukihookapi.hook.core.YukiHookCreator
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
@@ -28,9 +29,19 @@ object FeedDoubleTapOpenCommentHooker : YukiBaseHooker() {
             return
         }
 
-        packageInstance.baseListFragmentPanel.selfClass?.resolveMethod(
+        installOpenCommentPanelOnDoubleClickHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install open comment panel on double click hook", throwable)
+        }
+    }
+
+    private fun installOpenCommentPanelOnDoubleClickHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.baseListFragmentPanel.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.baseListFragmentPanel.handleDoubleClick()
-        )?.intercept {
+        ).intercept {
             val result = proceed()
 
             val aweme = instance.invokeMethod(
@@ -61,7 +72,7 @@ object FeedDoubleTapOpenCommentHooker : YukiBaseHooker() {
             }
 
             result
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to dispatch open-comment-panel event for current aweme", throwable)
             }

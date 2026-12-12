@@ -50,16 +50,22 @@ object InTodayPublishDownloadUnfilterHooker : YukiBaseHooker() {
             // The old story panel function group list implementation
             //  is completely removed starting from host version 40.3.0.
             // Filtering here is appropriate.
-            installDownloadIntoLegacyStoryPanelFunctionGroupListHook()
+            installDownloadIntoLegacyStoryPanelFunctionGroupListHook().onFailure { throwable ->
+                YLog.error("$TAG: failed to install legacy story panel function group list hook", throwable)
+            }
         }
 
         // Ensure download exists in the story panel config
-        installDownloadIntoSharePanelConfigHook()
+        installDownloadIntoSharePanelConfigHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install download into share panel config hook", throwable)
+        }
         // Also confirm download is included in the display allowlist
-        installDownloadIntoStoryPanelAllowlistHook()
+        installDownloadIntoStoryPanelAllowlistHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install download into story panel allowlist hook", throwable)
+        }
     }
 
-    private fun installDownloadIntoLegacyStoryPanelFunctionGroupListHook(): YukiHookCreator.MemberHooker<*>.Handle? {
+    private fun installDownloadIntoLegacyStoryPanelFunctionGroupListHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         check(packageInstance.hostVersionCode() < 400301)
 
         // In general, hardcoding a host-sourced feature list is unacceptable.
@@ -119,9 +125,13 @@ object InTodayPublishDownloadUnfilterHooker : YukiBaseHooker() {
                 " $defaultFunctionGroupList"
         )
 
-        return packageInstance.story25LongPressPanelConfig.selfClass?.resolveMethod(
+        requireNotNull(
+            packageInstance.story25LongPressPanelConfig.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.story25LongPressPanelConfig.getFunctionGroupList()
-        )?.intercept {
+        ).intercept {
             val functionGroupList = proceed<List<List<*>?>?>()
 
             if (functionGroupList.isNullOrEmpty()) {
@@ -154,17 +164,21 @@ object InTodayPublishDownloadUnfilterHooker : YukiBaseHooker() {
                     functionGroupList
                 }
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to hook legacy story panel function group list getter", throwable)
             }
         }
     }
 
-    private fun installDownloadIntoSharePanelConfigHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.sharePanelFuncConfig.selfClass?.resolveMethod(
+    private fun installDownloadIntoSharePanelConfigHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.sharePanelFuncConfig.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.sharePanelFuncConfig.getFuncConfig()
-        )?.intercept {
+        ).intercept {
             // A list of lines; each item represents a button rendered in a distinct region on the panel.
             val shareLines = proceed<MutableList<Any?>>() ?: run {
                 YLog.warn("$TAG: story panel button config is null, leaving it unchanged")
@@ -217,18 +231,22 @@ object InTodayPublishDownloadUnfilterHooker : YukiBaseHooker() {
             }
 
             shareLines
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to hook story panel button config getter", throwable)
             }
         }
     }
 
-    private fun installDownloadIntoStoryPanelAllowlistHook(): YukiHookCreator.MemberHooker<*>.Handle? {
+    private fun installDownloadIntoStoryPanelAllowlistHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         // We also need to handle whitelist validation for buttons shown on the story panel.
-        return packageInstance.story25SharePanelConfig.selfClass?.resolveMethod(
+        requireNotNull(
+            packageInstance.story25SharePanelConfig.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.story25SharePanelConfig.getOtherFunctionWhiteList()
-        )?.intercept {
+        ).intercept {
             val whiteList = proceed<List<*>>()
 
             whiteList?.let { list ->
@@ -241,7 +259,7 @@ object InTodayPublishDownloadUnfilterHooker : YukiBaseHooker() {
                     }
                 }
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to hook story panel button allowlist getter", throwable)
             }

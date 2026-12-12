@@ -54,32 +54,40 @@ object HomeTopTabHooker : YukiBaseHooker() {
             return
         }
 
-        installRemoveTopTabItemsRemoteHook()
-        installRemoveTopTabItemsDefaultHook()
+        installRemoveTopTabItemsRemoteHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install remote top tab items removal hook", throwable)
+        }
+        installRemoveTopTabItemsDefaultHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install default top tab items removal hook", throwable)
+        }
     }
 
-    private fun installRemoveTopTabItemsRemoteHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        // Prevents ktlint from collapsing this function into an expression;
-        //  hold this rewrite until I figure out ktlint’s behavior
-        return packageInstance.homeTabDataSourceServer.selfClass?.resolveMethod(
+    private fun installRemoveTopTabItemsRemoteHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.homeTabDataSourceServer.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.homeTabDataSourceServer.getShowingTopTabIds()
-        )?.intercept {
+        ).intercept {
             run(pruneTopTabIds)
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to remove blocklisted ids from top tab", throwable)
             }
         }
     }
 
-    private fun installRemoveTopTabItemsDefaultHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        // Prevents ktlint from collapsing this function into an expression;
-        //  hold this rewrite until I figure out ktlint’s behavior
-        return packageInstance.homeTabDataSourceDefault.selfClass?.resolveMethod(
+    private fun installRemoveTopTabItemsDefaultHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.homeTabDataSourceDefault.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.homeTabDataSourceDefault.getShowingTopTabIds()
-        )?.intercept {
+        ).intercept {
             run(pruneTopTabIds)
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to remove blocklisted ids from default top tab", throwable)
             }

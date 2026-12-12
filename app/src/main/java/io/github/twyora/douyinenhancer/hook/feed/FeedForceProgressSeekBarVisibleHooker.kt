@@ -26,13 +26,19 @@ object FeedForceProgressSeekBarVisibleHooker : YukiBaseHooker() {
             return
         }
 
-        installForceProgressSeekBarVisibleHook()
+        installForceProgressSeekBarVisibleHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install force progress seek bar visible hook", throwable)
+        }
     }
 
-    private fun installForceProgressSeekBarVisibleHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.proSeekBarStateContextImpl.selfClass?.resolveMethod(
+    private fun installForceProgressSeekBarVisibleHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.proSeekBarStateContextImpl.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.proSeekBarStateContextImpl.setVisibility()
-        )?.intercept {
+        ).intercept {
             val visibilityIndex = args.indexOfFirst {
                 it is Int
             }.takeIf {
@@ -55,7 +61,7 @@ object FeedForceProgressSeekBarVisibleHooker : YukiBaseHooker() {
             } else {
                 proceed()
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to force progress seek bar visibility", throwable)
             }

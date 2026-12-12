@@ -32,14 +32,22 @@ object SettingsEntryHooker : YukiBaseHooker() {
         get() = !ConfigManager.module.verboseDisabled.value
 
     override fun onHook() {
-        installModuleSettingsEntryHook()
-        installAboutAwemeLongClickOpenSettingsHook()
+        installModuleSettingsEntryHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install module settings entry hook", throwable)
+        }
+        installAboutAwemeLongClickOpenSettingsHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install about-aweme long-click open settings hook", throwable)
+        }
     }
 
-    private fun installModuleSettingsEntryHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.douYinSettingNewVersionActivity.selfClass?.resolveMethod(
+    private fun installModuleSettingsEntryHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.douYinSettingNewVersionActivity.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.douYinSettingNewVersionActivity.onResume()
-        )?.intercept {
+        ).intercept {
             val result = proceed()
 
             val activity = instanceOrNull<Activity>() ?: run {
@@ -124,17 +132,21 @@ object SettingsEntryHooker : YukiBaseHooker() {
             )
 
             result
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to inject module settings entry", throwable)
             }
         }
     }
 
-    private fun installAboutAwemeLongClickOpenSettingsHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.douYinSettingNewVersionActivity.selfClass?.resolveMethod(
+    private fun installAboutAwemeLongClickOpenSettingsHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.douYinSettingNewVersionActivity.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.douYinSettingNewVersionActivity.onResume()
-        )?.intercept {
+        ).intercept {
             val result = proceed()
 
             val activity = instanceOrNull<Activity>() ?: run {
@@ -168,7 +180,7 @@ object SettingsEntryHooker : YukiBaseHooker() {
             }
 
             result
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to attach long click to open settings", throwable)
             }

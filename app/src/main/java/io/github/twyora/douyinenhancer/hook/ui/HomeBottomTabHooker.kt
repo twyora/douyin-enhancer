@@ -50,32 +50,40 @@ object HomeBottomTabHooker : YukiBaseHooker() {
             return
         }
 
-        installRemoveBottomTabItemsRemoteHook()
-        installRemoveBottomTabItemsDefaultHook()
+        installRemoveBottomTabItemsRemoteHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install remote bottom tab items removal hook", throwable)
+        }
+        installRemoveBottomTabItemsDefaultHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install default bottom tab items removal hook", throwable)
+        }
     }
 
-    private fun installRemoveBottomTabItemsRemoteHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        // Prevents ktlint from collapsing this function into an expression;
-        //  hold this rewrite until I figure out ktlint’s behavior
-        return packageInstance.homeTabDataSourceServer.selfClass?.resolveMethod(
+    private fun installRemoveBottomTabItemsRemoteHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.homeTabDataSourceServer.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.homeTabDataSourceServer.getShowingBottomTabIds()
-        )?.intercept {
+        ).intercept {
             run(pruneBottomTabIds)
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to remove blocklisted ids from bottom tab", throwable)
             }
         }
     }
 
-    private fun installRemoveBottomTabItemsDefaultHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        // Prevents ktlint from collapsing this function into an expression;
-        //  hold this rewrite until I figure out ktlint’s behavior
-        return packageInstance.homeTabDataSourceDefault.selfClass?.resolveMethod(
+    private fun installRemoveBottomTabItemsDefaultHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.homeTabDataSourceDefault.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.homeTabDataSourceDefault.getShowingBottomTabIds()
-        )?.intercept {
+        ).intercept {
             run(pruneBottomTabIds)
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to remove blocklisted ids from default bottom tab", throwable)
             }

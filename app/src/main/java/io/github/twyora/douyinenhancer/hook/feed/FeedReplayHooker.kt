@@ -1,6 +1,7 @@
 package io.github.twyora.douyinenhancer.hook.feed
 
 import com.highcapable.yukihookapi.extension.kavaref.intercept
+import com.highcapable.yukihookapi.hook.core.YukiHookCreator
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
@@ -26,12 +27,22 @@ object FeedReplayHooker : YukiBaseHooker() {
             return
         }
 
-        // BaseListFragmentPanel has no member function onPlayCompleted,
-        // but onVideoPlayerEvent will be called when video playback completes with a specific video event code.
-        // I have no other good idea; pause the video manually here
-        packageInstance.baseListFragmentPanel.selfClass?.resolveMethod(
+        installBlockAutoReplayHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install block auto replay hook", throwable)
+        }
+    }
+
+    // BaseListFragmentPanel has no member function onPlayCompleted,
+    // but onVideoPlayerEvent will be called when video playback completes with a specific video event code.
+    // I have no other good idea; pause the video manually here
+    private fun installBlockAutoReplayHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.baseListFragmentPanel.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.baseListFragmentPanel.onVideoPlayerEvent()
-        )?.intercept {
+        ).intercept {
             val result = proceed()
 
             val status = args.firstOrNull {
@@ -58,7 +69,7 @@ object FeedReplayHooker : YukiBaseHooker() {
             )
 
             result
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to intercept feed auto-loop on playback completion", throwable)
             }

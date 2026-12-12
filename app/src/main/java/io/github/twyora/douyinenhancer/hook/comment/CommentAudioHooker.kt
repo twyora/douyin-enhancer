@@ -40,43 +40,31 @@ object CommentAudioHooker : YukiBaseHooker() {
 
         HookTransaction.begin {
             install {
-                runCatching {
-                    requireNotNull(
-                        installForceSaveImageVisibleHook()
-                    )
-                }
+                installForceSaveImageVisibleHook()
             }
             install {
-                runCatching {
-                    requireNotNull(
-                        installAddSaveImageToWhiteListHook()
-                    )
-                }
+                installAddSaveImageToWhiteListHook()
             }
             install {
-                runCatching {
-                    requireNotNull(
-                        installInjectAudioUrlOnSaveClickHook()
-                    )
-                }
+                installInjectAudioUrlOnSaveClickHook()
             }
             install {
-                runCatching {
-                    requireNotNull(
-                        installSaveDownloadedAudioHook()
-                    )
-                }
+                installSaveDownloadedAudioHook()
             }
         }.onFailure { throwable ->
             YLog.error("$TAG: failed to install comment audio hooks", throwable)
         }
     }
 
-    private fun installForceSaveImageVisibleHook(): YukiHookCreator.MemberHooker<*>.Handle? {
+    private fun installForceSaveImageVisibleHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         // if the comment contains audio, show the save image button
-        return packageInstance.saveImageActionItem.selfClass?.resolveMethod(
+        requireNotNull(
+            packageInstance.saveImageActionItem.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.saveImageActionItem.isVisible()
-        )?.intercept {
+        ).intercept {
             val visible = proceed<Boolean>()
             if (visible == true) {
                 return@intercept visible
@@ -100,17 +88,21 @@ object CommentAudioHooker : YukiBaseHooker() {
             } else {
                 proceed()
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to make save image button visible for audio", throwable)
             }
         }
     }
 
-    private fun installAddSaveImageToWhiteListHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.commentLongPressWhiteListProvider.selfClass?.resolveMethod(
+    private fun installAddSaveImageToWhiteListHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.commentLongPressWhiteListProvider.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.commentLongPressWhiteListProvider.buildWhiteList()
-        )?.intercept {
+        ).intercept {
             @Suppress("UNCHECKED_CAST")
             val whiteList = proceed<MutableSet<String>>() ?: run {
                 YLog.error("$TAG: white list is null")
@@ -135,17 +127,21 @@ object CommentAudioHooker : YukiBaseHooker() {
             }
 
             whiteList
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to add \"save_image\" to white list", throwable)
             }
         }
     }
 
-    private fun installInjectAudioUrlOnSaveClickHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.saveImageActionItem.selfClass?.resolveMethod(
+    private fun installInjectAudioUrlOnSaveClickHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.saveImageActionItem.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.saveImageActionItem.onClick()
-        )?.intercept {
+        ).intercept {
             val comment = instance.getField(
                 packageInstance.commentLongPressItemModel.commentActionParams()
             )?.getField(
@@ -190,17 +186,21 @@ object CommentAudioHooker : YukiBaseHooker() {
             }
 
             proceed(arrayOf(0))
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to inject audio URLs into save image download pipeline", throwable)
             }
         }
     }
 
-    private fun installSaveDownloadedAudioHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.commentImageSaveDownloadListener.selfClass?.resolveMethod(
+    private fun installSaveDownloadedAudioHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.commentImageSaveDownloadListener.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.commentImageSaveDownloadListener.onSuccessed()
-        )?.intercept {
+        ).intercept {
             val downloadInfo = args.firstOrNull {
                 packageInstance.downloadInfo.selfClass?.isInstance(it) == true
             } ?: run {
@@ -284,7 +284,7 @@ object CommentAudioHooker : YukiBaseHooker() {
 
             // short-circuits the remaining chain and the original method, returning null to the caller
             null
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to save downloaded audio to media store", throwable)
             }

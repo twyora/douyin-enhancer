@@ -49,52 +49,40 @@ object CommentEmojiHooker : YukiBaseHooker() {
         HookTransaction.begin {
             install {
                 // Force "save to album" button visible for emoji comments.
-                runCatching {
-                    requireNotNull(
-                        installSaveEmojiToAlbumButtonHook()
-                    )
-                }
+                installSaveEmojiToAlbumButtonHook()
             }
             install {
                 // Before the save button's download callback fires, inject emoji URLs into
                 // comment.imageList[0].downloadUrl so the downloader picks them up.
                 // Without it: the downloader fetches nothing because imageList is empty.
-                runCatching {
-                    requireNotNull(
-                        installClickSaveEmojiToAlbumButtonCallbackHook()
-                    )
-                }
+                installClickSaveEmojiToAlbumButtonCallbackHook()
             }
             install {
                 // Intercept emoji download completion: detect real file type, convert video
                 // to GIF if needed, copy to album, show result toast, skip original handler
                 // — otherwise every downloaded emoji is saved as .png with MIME image/png.
-                runCatching {
-                    requireNotNull(
-                        installEmojiDownloadedCallbackHook()
-                    )
-                }
+                installEmojiDownloadedCallbackHook()
             }
             install {
                 // The host app does not implement createUri for some file types (e.g. heif), so it
                 // returns no URI for them. This hook supplements that missing logic: when createUri
                 // yields no URI, it builds one via getImageUri manually and also writes it into the
                 // caller's out-parameter array.
-                runCatching {
-                    requireNotNull(
-                        installCreateUriHook()
-                    )
-                }
+                installCreateUriHook()
             }
         }.onFailure { throwable ->
             YLog.error("$TAG: failed to install comment emoji hooks", throwable)
         }
     }
 
-    private fun installSaveEmojiToAlbumButtonHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.saveImageActionItem.selfClass?.resolveMethod(
+    private fun installSaveEmojiToAlbumButtonHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.saveImageActionItem.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.saveImageActionItem.isVisible()
-        )?.intercept {
+        ).intercept {
             val comment = instance.getField(
                 packageInstance.commentLongPressItemModel.commentActionParams()
             )?.getField(
@@ -123,17 +111,21 @@ object CommentEmojiHooker : YukiBaseHooker() {
             } else {
                 proceed()
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to make save image button visible for emoji", throwable)
             }
         }
     }
 
-    private fun installClickSaveEmojiToAlbumButtonCallbackHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.saveImageActionItem.selfClass?.resolveMethod(
+    private fun installClickSaveEmojiToAlbumButtonCallbackHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.saveImageActionItem.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.saveImageActionItem.onClick()
-        )?.intercept {
+        ).intercept {
             val comment = instance.getField(
                 packageInstance.commentLongPressItemModel.commentActionParams()
             )?.getField(
@@ -162,17 +154,21 @@ object CommentEmojiHooker : YukiBaseHooker() {
             }
 
             proceed(arrayOf(0))
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to inject emoji URL(s) into save image download pipeline", throwable)
             }
         }
     }
 
-    private fun installEmojiDownloadedCallbackHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.commentImageSaveDownloadListener.selfClass?.resolveMethod(
+    private fun installEmojiDownloadedCallbackHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.commentImageSaveDownloadListener.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.commentImageSaveDownloadListener.onSuccessed()
-        )?.intercept {
+        ).intercept {
             val downloadInfo = args.firstOrNull {
                 packageInstance.downloadInfo.selfClass?.isInstance(it) == true
             } ?: run {
@@ -285,17 +281,21 @@ object CommentEmojiHooker : YukiBaseHooker() {
             }
 
             null
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to run emoji download completion callback", throwable)
             }
         }
     }
 
-    private fun installCreateUriHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.ugFileUtils.selfClass?.resolveMethod(
+    private fun installCreateUriHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.ugFileUtils.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.ugFileUtils.createUri()
-        )?.intercept {
+        ).intercept {
             val uriRet = proceed<Uri?>()
             // original createUri succeeded
             if (uriRet != null && uriRet != Uri.EMPTY) {
@@ -359,7 +359,7 @@ object CommentEmojiHooker : YukiBaseHooker() {
                 it[0] = finalUri
             }
             finalUri
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to build URI for image or video", throwable)
             }
