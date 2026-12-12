@@ -7,11 +7,10 @@ import androidx.core.graphics.createBitmap
 import com.highcapable.kavaref.extension.createInstance
 import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.hook.core.YukiHookCreator
-import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import com.shakster.gifkt.GifEncoder
 import io.github.twyora.douyinenhancer.config.ConfigManager
-import io.github.twyora.douyinenhancer.hook.DouyinPackage
+import io.github.twyora.douyinenhancer.hook.DouyinBaseHooker
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.utils.HookTransaction
 import io.github.twyora.douyinenhancer.utils.Reflect.getField
@@ -31,14 +30,11 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 
 @HookOnMainProcess
-object CommentEmojiHooker : YukiBaseHooker() {
+object CommentEmojiHooker : DouyinBaseHooker() {
     private val TAG = this::class.simpleName
 
     private val verbose
         get() = !ConfigManager.module.verboseDisabled.value
-
-    private val packageInstance
-        get() = DouyinPackage.instance
 
     override fun onHook() {
         if (!ConfigManager.save.unlockCommentEmoji.value) {

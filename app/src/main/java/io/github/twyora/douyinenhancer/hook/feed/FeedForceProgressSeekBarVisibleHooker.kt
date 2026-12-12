@@ -3,10 +3,9 @@ package io.github.twyora.douyinenhancer.hook.feed
 import android.view.View
 import com.highcapable.yukihookapi.extension.kavaref.intercept
 import com.highcapable.yukihookapi.hook.core.YukiHookCreator
-import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
-import io.github.twyora.douyinenhancer.hook.DouyinPackage
+import io.github.twyora.douyinenhancer.hook.DouyinBaseHooker
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
@@ -14,11 +13,8 @@ import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
  * This hook keeps the progress seek bar visible in the feed.
  */
 @HookOnMainProcess
-object FeedForceProgressSeekBarVisibleHooker : YukiBaseHooker() {
+object FeedForceProgressSeekBarVisibleHooker : DouyinBaseHooker() {
     private val TAG = this::class.simpleName
-
-    private val packageInstance
-        get() = DouyinPackage.instance
 
     override fun onHook() {
         if (!ConfigManager.feed.forceProgressSeekBarVisible.value) {
