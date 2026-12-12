@@ -38,11 +38,11 @@ object SettingsEntryHooker : DouyinBaseHooker() {
 
     private fun installModuleSettingsEntryHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.douYinSettingNewVersionActivity.selfClass
+            douyin.douYinSettingNewVersionActivity.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.douYinSettingNewVersionActivity.onResume()
+            douyin.douYinSettingNewVersionActivity.onResume()
         ).intercept {
             val result = proceed()
 
@@ -52,7 +52,7 @@ object SettingsEntryHooker : DouyinBaseHooker() {
             }
 
             val settingsScrollView = instance.getField<ViewGroup?>(
-                packageInstance.douYinSettingNewVersionActivity.settingsScrollView()
+                douyin.douYinSettingNewVersionActivity.settingsScrollView()
             ) ?: run {
                 YLog.error("$TAG: settings scroll view field is null")
                 return@intercept result
@@ -65,7 +65,7 @@ object SettingsEntryHooker : DouyinBaseHooker() {
             }
 
             val moduleSettingsCommonItemView =
-                packageInstance.commonItemView.selfClass?.createInstance(activity, null) as? ViewGroup
+                douyin.commonItemView.selfClass?.createInstance(activity, null) as? ViewGroup
                     ?: run {
                         YLog.error("$TAG: failed to create module settings entry")
                         return@intercept result
@@ -78,15 +78,15 @@ object SettingsEntryHooker : DouyinBaseHooker() {
             // ensure the host app can find the module settings icon
             activity.injectModuleResources()
             moduleSettingsCommonItemView.invokeMethodOnlyQuietly(
-                packageInstance.commonItemView.setLeftText(),
+                douyin.commonItemView.setLeftText(),
                 module.resources.getString(R.string.app_name)
             )
             moduleSettingsCommonItemView.invokeMethodOnlyQuietly(
-                packageInstance.commonItemView.setLeftIcon(),
+                douyin.commonItemView.setLeftIcon(),
                 R.drawable.ic_module_settings
             )
             moduleSettingsCommonItemView.invokeMethodOnlyQuietly(
-                packageInstance.commonItemView.setRightUIMode(),
+                douyin.commonItemView.setRightUIMode(),
                 0 // arrow mode for the right UI element
             )
             moduleSettingsCommonItemView.layoutParams = LinearLayout.LayoutParams(
@@ -137,11 +137,11 @@ object SettingsEntryHooker : DouyinBaseHooker() {
 
     private fun installAboutAwemeLongClickOpenSettingsHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.douYinSettingNewVersionActivity.selfClass
+            douyin.douYinSettingNewVersionActivity.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.douYinSettingNewVersionActivity.onResume()
+            douyin.douYinSettingNewVersionActivity.onResume()
         ).intercept {
             val result = proceed()
 
@@ -151,7 +151,7 @@ object SettingsEntryHooker : DouyinBaseHooker() {
             }
 
             val settingsScrollView = activity.getField<ViewGroup>(
-                packageInstance.douYinSettingNewVersionActivity.settingsScrollView()
+                douyin.douYinSettingNewVersionActivity.settingsScrollView()
             ) ?: run {
                 YLog.error("$TAG: settings scroll view field is null")
                 return@intercept result

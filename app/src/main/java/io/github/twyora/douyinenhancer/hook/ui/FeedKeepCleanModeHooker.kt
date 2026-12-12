@@ -30,11 +30,11 @@ object FeedKeepCleanModeHooker : DouyinBaseHooker() {
 
     private fun installDismissWindowHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.pinchViewModel.selfClass
+            douyin.pinchViewModel.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.pinchViewModel.dismissWindow()
+            douyin.pinchViewModel.dismissWindow()
         ).intercept {
             // NOTE: null: state-reset signal
             val dismiss = args.firstNotNullOfOrNull {
@@ -59,27 +59,27 @@ object FeedKeepCleanModeHooker : DouyinBaseHooker() {
 
     private fun installDismissWindowEventHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.pinchViewModel.selfClass
+            douyin.pinchViewModel.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.pinchViewModel.setDismissWindowEvent()
+            douyin.pinchViewModel.setDismissWindowEvent()
         ).intercept {
             val event = args.firstOrNull {
-                packageInstance.dismissWindowEvent.selfClass?.isInstance(it) == true
+                douyin.dismissWindowEvent.selfClass?.isInstance(it) == true
             } ?: run {
                 YLog.error("$TAG: dismissWindowEvent argument not found in argument list")
                 return@intercept proceed()
             }
 
             val dismissWithSurface = event.getField<Boolean>(
-                packageInstance.dismissWindowEvent.dismissWithSurface()
+                douyin.dismissWindowEvent.dismissWithSurface()
             ) ?: run {
                 YLog.error("$TAG: dismissWithSurface field is null in event")
                 return@intercept proceed()
             }
             val enterMethod = event.getField<String>(
-                packageInstance.dismissWindowEvent.enterMethod()
+                douyin.dismissWindowEvent.enterMethod()
             ) ?: run {
                 YLog.error("$TAG: enterMethod field is null in event")
                 return@intercept proceed()

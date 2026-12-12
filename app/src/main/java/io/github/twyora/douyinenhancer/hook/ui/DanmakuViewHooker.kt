@@ -36,11 +36,11 @@ object DanmakuViewHooker : DouyinBaseHooker() {
 
     private fun installAssignDanmakuViewIdHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.danmakuView.selfClass
+            douyin.danmakuView.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.danmakuView.onAttachedToWindow()
+            douyin.danmakuView.onAttachedToWindow()
         ).intercept {
             val result = proceed()
 
@@ -71,11 +71,11 @@ object DanmakuViewHooker : DouyinBaseHooker() {
 
     private fun installBlockDanmakuContainerVisibilityChangeHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.cleanModePresenter.selfClass
+            douyin.cleanModePresenter.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.cleanModePresenter.manageViewVisibility()
+            douyin.cleanModePresenter.manageViewVisibility()
         ).intercept {
             val managedView = args.firstNotNullOfOrNull {
                 it as? View

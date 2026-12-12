@@ -29,14 +29,14 @@ object CommentImageHooker : DouyinBaseHooker() {
 
     private fun installOverrideDownloadUrlHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.commentImageStruct.selfClass
+            douyin.commentImageStruct.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.commentImageStruct.getDownloadUrl()
+            douyin.commentImageStruct.getDownloadUrl()
         ).intercept {
             val originUrl = instance.getField(
-                packageInstance.commentImageStruct.originUrl()
+                douyin.commentImageStruct.originUrl()
             )?.also {
                 if (verbose) {
                     YLog.debug("$TAG: origin url present, override download url with origin url")

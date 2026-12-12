@@ -28,11 +28,11 @@ object FeedDoubleTapDiggHooker : DouyinBaseHooker() {
 
     private fun installInterceptDoubleTapDiggHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.baseListFragmentPanel.selfClass
+            douyin.baseListFragmentPanel.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.baseListFragmentPanel.handleBigDiggViewClick()
+            douyin.baseListFragmentPanel.handleBigDiggViewClick()
         ).intercept {
             if (verbose) {
                 YLog.debug("$TAG: intercepting double-tap digg")

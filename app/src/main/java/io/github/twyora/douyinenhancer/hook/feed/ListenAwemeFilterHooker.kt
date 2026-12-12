@@ -28,11 +28,11 @@ object ListenAwemeFilterHooker : DouyinBaseHooker() {
 
     private fun installBypassListenAwemeFilterHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.listenAwemeFilter.selfClass
+            douyin.listenAwemeFilter.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.listenAwemeFilter.accept()
+            douyin.listenAwemeFilter.accept()
         ).intercept {
             val result = proceed<Boolean>()
             if (result == true) {
@@ -41,9 +41,9 @@ object ListenAwemeFilterHooker : DouyinBaseHooker() {
 
             if (verbose) {
                 val awemeId = args.firstOrNull {
-                    packageInstance.aweme.selfClass?.isInstance(it) == true
+                    douyin.aweme.selfClass?.isInstance(it) == true
                 }?.getFieldOrNull<String>(
-                    packageInstance.aweme.aid()
+                    douyin.aweme.aid()
                 )
                 YLog.debug("$TAG: bypassing listen aweme filter for aweme id: $awemeId")
             }

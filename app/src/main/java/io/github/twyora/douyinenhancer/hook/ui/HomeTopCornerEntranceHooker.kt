@@ -74,11 +74,11 @@ object HomeTopCornerEntranceHooker : DouyinBaseHooker() {
 
     private fun installRightCornerEntranceHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.topCornerEntranceDataSource.selfClass
+            douyin.topCornerEntranceDataSource.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.topCornerEntranceDataSource.getRightEntranceList()
+            douyin.topCornerEntranceDataSource.getRightEntranceList()
         ).intercept {
             val rightEntrances = proceed<MutableList<Any>>() ?: run {
                 YLog.error("$TAG: failed to get right-corner entrance list")
@@ -87,7 +87,7 @@ object HomeTopCornerEntranceHooker : DouyinBaseHooker() {
 
             val removed = rightEntrances.removeIf { entrance ->
                 entrance.getFieldOrNull<String>(
-                    packageInstance.topCornerEntranceData.entranceId()
+                    douyin.topCornerEntranceData.entranceId()
                 ) in blockRightEntranceList
             }
             if (!removed) {
@@ -104,11 +104,11 @@ object HomeTopCornerEntranceHooker : DouyinBaseHooker() {
 
     private fun installLeftCornerEntranceHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.topCornerEntranceDataSource.selfClass
+            douyin.topCornerEntranceDataSource.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.topCornerEntranceDataSource.getLeftEntranceList()
+            douyin.topCornerEntranceDataSource.getLeftEntranceList()
         ).intercept {
             // The original method may return SingletonList, which is unmodifiable
             val leftEntrances = proceed<List<Any>>()?.toMutableList() ?: run {
@@ -118,15 +118,15 @@ object HomeTopCornerEntranceHooker : DouyinBaseHooker() {
 
             val removed = leftEntrances.removeIf { entrance ->
                 entrance.getFieldOrNull<String>(
-                    packageInstance.topCornerEntranceData.entranceId()
+                    douyin.topCornerEntranceData.entranceId()
                 ) in blockLeftEntranceList
             }
             if (!removed) {
                 YLog.warn("$TAG: no blocked left-corner entrances")
             } else {
                 // Host caches the list after `proceed`, and replaces it with the modified one
-                packageInstance.topCornerEntranceDataSource.selfClass?.setStaticField(
-                    packageInstance.topCornerEntranceDataSource.leftEntranceList(),
+                douyin.topCornerEntranceDataSource.selfClass?.setStaticField(
+                    douyin.topCornerEntranceDataSource.leftEntranceList(),
                     leftEntrances
                 )
             }

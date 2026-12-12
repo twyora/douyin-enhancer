@@ -28,11 +28,11 @@ object FeedForceDescTimeVisibleHooker : DouyinBaseHooker() {
 
     private fun installForceDescTimeVisibleHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.feedBellowDescTimeComponentRegister.selfClass
+            douyin.feedBellowDescTimeComponentRegister.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.feedBellowDescTimeComponentRegister.shouldBind()
+            douyin.feedBellowDescTimeComponentRegister.shouldBind()
         ).intercept {
             val visible = proceed<Boolean>()
 

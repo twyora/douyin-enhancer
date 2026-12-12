@@ -31,11 +31,11 @@ object AwemeRetentionHooker : DouyinBaseHooker() {
 
     private fun installBlockAwemeReviseHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.combineReviseStrategyFactory.selfClass
+            douyin.combineReviseStrategyFactory.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.combineReviseStrategyFactory.getStrategy()
+            douyin.combineReviseStrategyFactory.getStrategy()
         ).intercept {
             val action = args.last {
                 it is Int

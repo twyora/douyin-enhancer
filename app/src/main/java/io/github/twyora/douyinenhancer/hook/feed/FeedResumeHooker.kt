@@ -30,16 +30,16 @@ object FeedResumeHooker : DouyinBaseHooker() {
 
     private fun installBlockResumePlaybackHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.baseListFragmentPanel.selfClass
+            douyin.baseListFragmentPanel.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.baseListFragmentPanel.canPlayOnVideoReady()
+            douyin.baseListFragmentPanel.canPlayOnVideoReady()
         ).intercept {
             val playStatus = instance.getFieldOrNull(
-                packageInstance.baseListFragmentPanel.mPlayStateHelper()
+                douyin.baseListFragmentPanel.mPlayStateHelper()
             )?.getFieldOrNull<Int>(
-                packageInstance.playStatusHelper.playStatus()
+                douyin.playStatusHelper.playStatus()
             ) ?: DouyinPackage.PlayStatusHelperModule.PLAY_STATUS_PAUSED
 
             if (playStatus != DouyinPackage.PlayStatusHelperModule.PLAY_STATUS_PAUSED) {

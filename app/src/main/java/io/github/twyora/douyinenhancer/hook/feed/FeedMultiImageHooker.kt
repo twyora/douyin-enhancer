@@ -61,20 +61,20 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
 
     private fun installInjectPlayUrlIntoImageDownloadHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.downloadAction.selfClass
+            douyin.downloadAction.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.downloadAction.startDownload()
+            douyin.downloadAction.startDownload()
         ).intercept {
             val aweme = instance.getField(
-                packageInstance.downloadAction.aweme()
+                douyin.downloadAction.aweme()
             ) ?: run {
                 YLog.error("$TAG: aweme is null in download action")
                 return@intercept proceed()
             }
             if (aweme.invokeMethod<Boolean>(
-                    packageInstance.aweme.isMultiImage()
+                    douyin.aweme.isMultiImage()
                 ) == false
             ) {
                 return@intercept proceed()
@@ -82,7 +82,7 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
 
             // skip if this post was already processed
             aweme.invokeMethodOrNull<String>(
-                packageInstance.aweme.getAid()
+                douyin.aweme.getAid()
             )?.let {
                 if (seenAwemeIds.contains(it)) {
                     return@intercept proceed()
@@ -91,7 +91,7 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
             }
 
             val awemeImages = aweme.getField<List<*>>(
-                packageInstance.aweme.images()
+                douyin.aweme.images()
             ).takeIf {
                 !it.isNullOrEmpty()
             } ?: run {
@@ -106,12 +106,12 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
 
                 // use the play URL as the image download URL
                 imageStruct.getField<List<*>>(
-                    packageInstance.imageUrlStruct.urlList()
+                    douyin.imageUrlStruct.urlList()
                 ).takeIf {
                     !it.isNullOrEmpty()
                 }?.let {
                     imageStruct.setField(
-                        packageInstance.imageUrlStruct.downloadUrlList(),
+                        douyin.imageUrlStruct.downloadUrlList(),
                         it
                     )
                 } ?: run {
@@ -120,13 +120,13 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
 
                 // also replace the video's download URL when the post has a video
                 imageStruct.getField(
-                    packageInstance.imageUrlStruct.video()
+                    douyin.imageUrlStruct.video()
                 )?.let { video ->
                     video.invokeMethod(
-                        packageInstance.video.getPlayAddr()
+                        douyin.video.getPlayAddr()
                     )?.let { playAddr ->
                         video.setField(
-                            packageInstance.video.downloadAddr(),
+                            douyin.video.downloadAddr(),
                             playAddr
                         )
                         if (verbose) {
@@ -134,11 +134,11 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
                         }
                     }?.also {
                         video.setField(
-                            packageInstance.video.hasWaterMark(),
+                            douyin.video.hasWaterMark(),
                             false
                         )
                         video.setField(
-                            packageInstance.video.hasSuffixWaterMark(),
+                            douyin.video.hasSuffixWaterMark(),
                             false
                         )
                     }
@@ -154,11 +154,11 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
 
     private fun installDisableSaveImageToVideoLocalWaterMaskHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.abTestServiceImpl.selfClass
+            douyin.abTestServiceImpl.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.abTestServiceImpl.enableSaveImageToVideoLocalWaterMask()
+            douyin.abTestServiceImpl.enableSaveImageToVideoLocalWaterMask()
         ).intercept {
             if (verbose) {
                 YLog.debug("$TAG: disabling local watermark for save-image-to-video")
@@ -173,21 +173,21 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
 
     private fun installConvertVvicCoverImageToPngHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.downloadLivePhotoExecutor.selfClass
+            douyin.downloadLivePhotoExecutor.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.downloadLivePhotoExecutor.encodeLivePhoto()
+            douyin.downloadLivePhotoExecutor.encodeLivePhoto()
         ).intercept {
             val downloadTask = args.firstOrNull {
-                packageInstance.absTask.selfClass?.isInstance(it) == true
+                douyin.absTask.selfClass?.isInstance(it) == true
             } ?: run {
                 YLog.error("$TAG: download task not found in argument list")
                 return@intercept proceed()
             }
 
             val vvicImagePathList = downloadTask.invokeMethod<List<String?>>(
-                packageInstance.absTask.getTargetFilePaths()
+                douyin.absTask.getTargetFilePaths()
             )?.filterNotNull()?.filter {
                 it.isNotBlank() && File(it).exists() &&
                     MimeTypeDetector.default.detect(it).getOrThrow().mimeType == "image/vvic"
@@ -212,11 +212,11 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
 
     private fun installDisableVEAddLiveVideoWaterMarkHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.abTestServiceImpl.selfClass
+            douyin.abTestServiceImpl.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.abTestServiceImpl.enableVEAddLiveVideoWaterMark()
+            douyin.abTestServiceImpl.enableVEAddLiveVideoWaterMark()
         ).intercept {
             if (verbose) {
                 YLog.debug("$TAG: disabling watermark for live video")
@@ -231,21 +231,21 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
 
     private fun installConvertVvicImageToPngHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.downLoadExecutor.selfClass
+            douyin.downLoadExecutor.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.downLoadExecutor.execute()
+            douyin.downLoadExecutor.execute()
         ).intercept {
             val downloadTask = args.firstOrNull {
-                packageInstance.absTask.selfClass?.isInstance(it) == true
+                douyin.absTask.selfClass?.isInstance(it) == true
             } ?: run {
                 YLog.error("$TAG: download task not found in argument list")
                 return@intercept proceed()
             }
 
             val imageFilePath = downloadTask.invokeMethod<List<String?>>(
-                packageInstance.absTask.getTargetFilePaths()
+                douyin.absTask.getTargetFilePaths()
             )?.filterNotNull()?.filter {
                 it.isNotBlank() && File(it).exists() &&
                     MimeTypeDetector.default.detect(it).getOrThrow().mimeType == "image/vvic"
@@ -269,11 +269,11 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
 
     private fun installConvertSingleVvicImageToMp4Hook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.storyServiceImpl.selfClass
+            douyin.storyServiceImpl.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.storyServiceImpl.convertImgToMp4()
+            douyin.storyServiceImpl.convertImgToMp4()
         ).intercept {
             val imagePath = args[2] as? String ?: run {
                 YLog.error("$TAG: ${args[2]?.javaClass?.name} is not String")
@@ -302,11 +302,11 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
 
     private fun installConvertMultiVvicImagesToMp4Hook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.storyServiceImpl.selfClass
+            douyin.storyServiceImpl.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.storyServiceImpl.convertSingleLivePhotoToMp4UseMusicUrl()
+            douyin.storyServiceImpl.convertSingleLivePhotoToMp4UseMusicUrl()
         ).intercept {
             @Suppress("UNCHECKED_CAST")
             val imagePathList = args[2] as? List<List<String?>> ?: run {
@@ -360,8 +360,8 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
             return false
         }
 
-        val bitmap = packageInstance.heif.selfClass?.invokeStaticMethod(
-            packageInstance.heif.toRgba(),
+        val bitmap = douyin.heif.selfClass?.invokeStaticMethod(
+            douyin.heif.toRgba(),
             /* vvicBytes = */
             imageBytes,
             /* ttheifOpt = */
@@ -393,11 +393,11 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
             /* fixVvicDecode = */
             true
         )?.invokeMethod(
-            packageInstance.heifData.newBitmap(),
+            douyin.heifData.newBitmap(),
             null,
             Bitmap.Config.ARGB_8888
         )?.invokeMethod<Bitmap>(
-            packageInstance.closeableReference.get()
+            douyin.closeableReference.get()
         )
         if (bitmap == null) {
             YLog.error("$TAG: failed to decode vvic image to bitmap: ${imageFile.absolutePath}")

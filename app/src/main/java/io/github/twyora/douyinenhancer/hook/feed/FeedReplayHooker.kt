@@ -34,22 +34,22 @@ object FeedReplayHooker : DouyinBaseHooker() {
     // I have no other good idea; pause the video manually here
     private fun installBlockAutoReplayHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.baseListFragmentPanel.selfClass
+            douyin.baseListFragmentPanel.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.baseListFragmentPanel.onVideoPlayerEvent()
+            douyin.baseListFragmentPanel.onVideoPlayerEvent()
         ).intercept {
             val result = proceed()
 
             val status = args.firstOrNull {
-                packageInstance.videoPlayerStatus.selfClass?.isInstance(it) == true
+                douyin.videoPlayerStatus.selfClass?.isInstance(it) == true
             } ?: run {
                 YLog.error("$TAG: video player status not found in argument list")
                 return@intercept result
             }
             val code = status.getField<Int>(
-                packageInstance.videoPlayerStatus.code()
+                douyin.videoPlayerStatus.code()
             ) ?: run {
                 YLog.error("$TAG: video player event code is null")
                 return@intercept result
@@ -61,7 +61,7 @@ object FeedReplayHooker : DouyinBaseHooker() {
                 YLog.debug("$TAG: pause when feed playback completes")
             }
             instance.invokeMethodOnly(
-                packageInstance.baseListFragmentPanel.handlePause(),
+                douyin.baseListFragmentPanel.handlePause(),
                 true
             )
 

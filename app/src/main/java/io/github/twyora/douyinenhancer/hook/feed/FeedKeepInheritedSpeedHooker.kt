@@ -32,11 +32,11 @@ object FeedKeepInheritedSpeedHooker : DouyinBaseHooker() {
 
     private fun installForceSpeedInheritHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.compilationSpeedInheritComponent.selfClass
+            douyin.compilationSpeedInheritComponent.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.compilationSpeedInheritComponent.needInheritSpeed()
+            douyin.compilationSpeedInheritComponent.needInheritSpeed()
         ).intercept {
             val enabled = proceed<Boolean>()
 

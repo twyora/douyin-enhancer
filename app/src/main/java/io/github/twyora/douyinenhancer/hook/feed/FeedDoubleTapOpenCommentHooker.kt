@@ -33,22 +33,22 @@ object FeedDoubleTapOpenCommentHooker : DouyinBaseHooker() {
 
     private fun installOpenCommentPanelOnDoubleClickHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.baseListFragmentPanel.selfClass
+            douyin.baseListFragmentPanel.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.baseListFragmentPanel.handleDoubleClick()
+            douyin.baseListFragmentPanel.handleDoubleClick()
         ).intercept {
             val result = proceed()
 
             val aweme = instance.invokeMethod(
-                packageInstance.baseListFragmentPanel.getCurrentAweme()
+                douyin.baseListFragmentPanel.getCurrentAweme()
             ) ?: run {
                 YLog.error("$TAG: current aweme is null")
                 return@intercept result
             }
 
-            val openCommentPanelEvent = packageInstance.videoEvent.selfClass?.createInstance(
+            val openCommentPanelEvent = douyin.videoEvent.selfClass?.createInstance(
                 DouyinPackage.VideoEventModule.EVENT_OPEN_COMMENT_PANEL,
                 aweme
             ) ?: run {
@@ -57,12 +57,12 @@ object FeedDoubleTapOpenCommentHooker : DouyinBaseHooker() {
             }
 
             instance.invokeMethodOnly(
-                packageInstance.baseListFragmentPanel.handleVideoEvent(),
+                douyin.baseListFragmentPanel.handleVideoEvent(),
                 openCommentPanelEvent
             ).also {
                 if (verbose) {
                     val awemeId = aweme.getFieldOrNull<String>(
-                        packageInstance.aweme.aid()
+                        douyin.aweme.aid()
                     )
                     YLog.debug("$TAG: dispatched open-comment-panel event for current aweme, aid: $awemeId")
                 }

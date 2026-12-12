@@ -37,11 +37,11 @@ object FeedHideFollowButtonHooker : DouyinBaseHooker() {
 
     private fun installHideFollowButtonHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.feedAvatarPresenter.selfClass
+            douyin.feedAvatarPresenter.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.feedAvatarPresenter.updateFollowView()
+            douyin.feedAvatarPresenter.updateFollowView()
         ).intercept {
             val followStatusIndex = args.indexOfFirst {
                 it is Int
@@ -76,11 +76,11 @@ object FeedHideFollowButtonHooker : DouyinBaseHooker() {
     private fun installBlockFollowHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         // Fix #242: Tapping the hidden follow area still triggers follow.
         requireNotNull(
-            packageInstance.feedAvatarPresenter.selfClass
+            douyin.feedAvatarPresenter.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.feedAvatarPresenter.performFollow()
+            douyin.feedAvatarPresenter.performFollow()
         ).intercept {
             if (verbose) {
                 val source = args.firstNotNullOfOrNull {

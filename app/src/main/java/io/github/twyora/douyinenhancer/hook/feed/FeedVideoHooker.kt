@@ -29,23 +29,23 @@ object FeedVideoHooker : DouyinBaseHooker() {
 
     private fun installOverrideDownloadAddrWithPlayAddrHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.miscDownloadAddrUtil.selfClass
+            douyin.miscDownloadAddrUtil.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.miscDownloadAddrUtil.getSuffixSceneDownloadAddr()
+            douyin.miscDownloadAddrUtil.getSuffixSceneDownloadAddr()
         ).intercept {
             val aweme = args.firstOrNull {
-                packageInstance.aweme.selfClass?.isInstance(it) == true
+                douyin.aweme.selfClass?.isInstance(it) == true
             } ?: run {
                 YLog.error("$TAG: aweme not found in argument list")
                 return@intercept proceed()
             }
 
             aweme.invokeMethod(
-                packageInstance.aweme.getVideo()
+                douyin.aweme.getVideo()
             )?.invokeMethod(
-                packageInstance.video.getPlayAddr()
+                douyin.video.getPlayAddr()
             )?.also {
                 if (verbose) {
                     YLog.debug("$TAG: play addr present, override result with play addr")

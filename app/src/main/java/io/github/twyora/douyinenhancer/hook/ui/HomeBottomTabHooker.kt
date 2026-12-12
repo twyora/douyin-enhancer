@@ -57,11 +57,11 @@ object HomeBottomTabHooker : DouyinBaseHooker() {
 
     private fun installRemoveBottomTabItemsRemoteHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.homeTabDataSourceServer.selfClass
+            douyin.homeTabDataSourceServer.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.homeTabDataSourceServer.getShowingBottomTabIds()
+            douyin.homeTabDataSourceServer.getShowingBottomTabIds()
         ).intercept {
             run(pruneBottomTabIds)
         }.apply {
@@ -73,11 +73,11 @@ object HomeBottomTabHooker : DouyinBaseHooker() {
 
     private fun installRemoveBottomTabItemsDefaultHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.homeTabDataSourceDefault.selfClass
+            douyin.homeTabDataSourceDefault.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.homeTabDataSourceDefault.getShowingBottomTabIds()
+            douyin.homeTabDataSourceDefault.getShowingBottomTabIds()
         ).intercept {
             run(pruneBottomTabIds)
         }.apply {

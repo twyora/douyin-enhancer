@@ -29,11 +29,11 @@ object FeedForceProgressSeekBarVisibleHooker : DouyinBaseHooker() {
 
     private fun installForceProgressSeekBarVisibleHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.proSeekBarStateContextImpl.selfClass
+            douyin.proSeekBarStateContextImpl.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.proSeekBarStateContextImpl.setVisibility()
+            douyin.proSeekBarStateContextImpl.setVisibility()
         ).intercept {
             val visibilityIndex = args.indexOfFirst {
                 it is Int

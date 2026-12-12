@@ -29,14 +29,14 @@ object PurifyShareLinkHooker : DouyinBaseHooker() {
 
     private fun installPurifyShareLinkHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
         requireNotNull(
-            packageInstance.shareLinkHelper.selfClass
+            douyin.shareLinkHelper.selfClass
         ) {
             "selfClass is null"
         }.resolveMethod(
-            packageInstance.shareLinkHelper.copyLink()
+            douyin.shareLinkHelper.copyLink()
         ).intercept {
             val config = args.firstOrNull {
-                packageInstance.shareLinkConfig.selfClass?.isInstance(it) == true
+                douyin.shareLinkConfig.selfClass?.isInstance(it) == true
             } ?: run {
                 YLog.error("$TAG: share link config not found in argument list")
                 return@intercept proceed()
@@ -45,11 +45,11 @@ object PurifyShareLinkHooker : DouyinBaseHooker() {
             YLog.info("$TAG: purifying share link")
             // Keep the copied text limited to the link itself.
             config.setField(
-                packageInstance.shareLinkConfig.tips(),
+                douyin.shareLinkConfig.tips(),
                 "%s"
             )
             config.setField(
-                packageInstance.shareLinkConfig.tail(),
+                douyin.shareLinkConfig.tail(),
                 ""
             )
 
