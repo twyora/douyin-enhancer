@@ -52,7 +52,7 @@ object SettingsEntryHooker : DouyinBaseHooker() {
             }
 
             val settingsScrollView = instance.getField<ViewGroup?>(
-                douyin.douYinSettingNewVersionActivity.settingsScrollView()
+                douyin.douYinSettingNewVersionActivity.settingsScrollView
             ) ?: run {
                 YLog.error("$TAG: settings scroll view field is null")
                 return@intercept result
@@ -151,7 +151,7 @@ object SettingsEntryHooker : DouyinBaseHooker() {
             }
 
             val settingsScrollView = activity.getField<ViewGroup>(
-                douyin.douYinSettingNewVersionActivity.settingsScrollView()
+                douyin.douYinSettingNewVersionActivity.settingsScrollView
             ) ?: run {
                 YLog.error("$TAG: settings scroll view field is null")
                 return@intercept result

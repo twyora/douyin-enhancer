@@ -80,20 +80,20 @@ object CommentEmojiHooker : DouyinBaseHooker() {
             douyin.saveImageActionItem.isVisible()
         ).intercept {
             val comment = instance.getField(
-                douyin.commentLongPressItemModel.commentActionParams()
+                douyin.commentLongPressItemModel.commentActionParams
             )?.getField(
-                douyin.commentActionParams.comment()
+                douyin.commentActionParams.comment
             ) ?: run {
                 YLog.error("$TAG: comment from save image action item is null")
                 return@intercept proceed()
             }
 
             val emojiUrls = comment.getField(
-                douyin.comment.emoji()
+                douyin.comment.emoji
             )?.getField(
-                douyin.emoji.animateUrl()
+                douyin.emoji.animateUrl
             )?.getField<List<String>>(
-                douyin.urlModel.urlList()
+                douyin.urlModel.urlList
             )?.takeIf {
                 it.isNotEmpty()
             }?.also {
@@ -123,20 +123,20 @@ object CommentEmojiHooker : DouyinBaseHooker() {
             douyin.saveImageActionItem.onClick()
         ).intercept {
             val comment = instance.getField(
-                douyin.commentLongPressItemModel.commentActionParams()
+                douyin.commentLongPressItemModel.commentActionParams
             )?.getField(
-                douyin.commentActionParams.comment()
+                douyin.commentActionParams.comment
             ) ?: run {
                 YLog.error("$TAG: comment from ${instance::class.qualifiedName} is null")
                 return@intercept proceed()
             }
 
             val emojiUrls = comment.getField(
-                douyin.comment.emoji()
+                douyin.comment.emoji
             )?.getField(
-                douyin.emoji.animateUrl()
+                douyin.emoji.animateUrl
             )?.getField<List<String>>(
-                douyin.urlModel.urlList()
+                douyin.urlModel.urlList
             ) ?: return@intercept proceed()
 
             if (emojiUrls.isEmpty()) {
@@ -173,7 +173,7 @@ object CommentEmojiHooker : DouyinBaseHooker() {
             }
 
             val dlUrl = downloadInfo.getField<String>(
-                douyin.downloadInfo.url()
+                douyin.downloadInfo.url
             ) ?: run {
                 YLog.error("$TAG: download url from download info is null, skipping emoji handling")
                 return@intercept proceed()
@@ -250,17 +250,17 @@ object CommentEmojiHooker : DouyinBaseHooker() {
                 false,
                 null,
                 instance.getField(
-                    douyin.commentImageSaveDownloadListener.listenerProviderParam()
+                    douyin.commentImageSaveDownloadListener.listenerProviderParam
                 )?.getField(
-                    douyin.listenerProviderParam.cert()
+                    douyin.listenerProviderParam.cert
                 )
             )
 
             // shows success dialog
             val context = instance.getField(
-                douyin.commentImageSaveDownloadListener.listenerProviderParam()
+                douyin.commentImageSaveDownloadListener.listenerProviderParam
             )?.getField<Context>(
-                douyin.listenerProviderParam.context()
+                douyin.listenerProviderParam.context
             ) ?: run {
                 YLog.error("$TAG: Context from download listener is null")
                 return@intercept proceed()
@@ -326,7 +326,7 @@ object CommentEmojiHooker : DouyinBaseHooker() {
             )
 
             val context = douyin.ugFileUtils.selfClass?.getStaticField<Context>(
-                douyin.ugFileUtils.context()
+                douyin.ugFileUtils.context
             ) ?: run {
                 YLog.error("$TAG: Context from ugFileUtils is null")
                 return@intercept uriRet
@@ -364,29 +364,29 @@ object CommentEmojiHooker : DouyinBaseHooker() {
 
     private fun injectEmojiUrls(comment: Any, emojiUrls: List<String>) {
         var imageList = comment.getField<List<*>>(
-            douyin.comment.imageList()
+            douyin.comment.imageList
         )
         if (imageList.isNullOrEmpty()) {
             val newStruct = douyin.commentImageStruct.selfClass?.createInstance()
             imageList = listOf(newStruct)
             comment.setField(
-                douyin.comment.imageList(),
+                douyin.comment.imageList,
                 imageList
             )
         }
 
         val targetStruct = imageList[0]
         var urlModel = targetStruct?.getField(
-            douyin.commentImageStruct.downloadUrl()
+            douyin.commentImageStruct.downloadUrl
         )
         if (urlModel == null) {
             urlModel = douyin.urlModel.selfClass?.createInstance()
             targetStruct?.setField(
-                douyin.commentImageStruct.downloadUrl(),
+                douyin.commentImageStruct.downloadUrl,
                 urlModel
             )
         }
-        urlModel?.setField(douyin.urlModel.urlList(), emojiUrls)
+        urlModel?.setField(douyin.urlModel.urlList, emojiUrls)
     }
 
     private fun convertMedia2Gif(mediaPath: String, gifPath: String): Boolean {

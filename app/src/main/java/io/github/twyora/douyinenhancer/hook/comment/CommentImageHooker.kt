@@ -36,7 +36,7 @@ object CommentImageHooker : DouyinBaseHooker() {
             douyin.commentImageStruct.getDownloadUrl()
         ).intercept {
             val originUrl = instance.getField(
-                douyin.commentImageStruct.originUrl()
+                douyin.commentImageStruct.originUrl
             )?.also {
                 if (verbose) {
                     YLog.debug("$TAG: origin url present, override download url with origin url")

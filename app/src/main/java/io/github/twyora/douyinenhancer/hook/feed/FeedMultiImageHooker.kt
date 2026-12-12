@@ -68,7 +68,7 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
             douyin.downloadAction.startDownload()
         ).intercept {
             val aweme = instance.getField(
-                douyin.downloadAction.aweme()
+                douyin.downloadAction.aweme
             ) ?: run {
                 YLog.error("$TAG: aweme is null in download action")
                 return@intercept proceed()
@@ -91,7 +91,7 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
             }
 
             val awemeImages = aweme.getField<List<*>>(
-                douyin.aweme.images()
+                douyin.aweme.images
             ).takeIf {
                 !it.isNullOrEmpty()
             } ?: run {
@@ -106,12 +106,12 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
 
                 // use the play URL as the image download URL
                 imageStruct.getField<List<*>>(
-                    douyin.imageUrlStruct.urlList()
+                    douyin.imageUrlStruct.urlList
                 ).takeIf {
                     !it.isNullOrEmpty()
                 }?.let {
                     imageStruct.setField(
-                        douyin.imageUrlStruct.downloadUrlList(),
+                        douyin.imageUrlStruct.downloadUrlList,
                         it
                     )
                 } ?: run {
@@ -120,13 +120,13 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
 
                 // also replace the video's download URL when the post has a video
                 imageStruct.getField(
-                    douyin.imageUrlStruct.video()
+                    douyin.imageUrlStruct.video
                 )?.let { video ->
                     video.invokeMethod(
                         douyin.video.getPlayAddr()
                     )?.let { playAddr ->
                         video.setField(
-                            douyin.video.downloadAddr(),
+                            douyin.video.downloadAddr,
                             playAddr
                         )
                         if (verbose) {
@@ -134,11 +134,11 @@ object FeedMultiImageHooker : DouyinBaseHooker() {
                         }
                     }?.also {
                         video.setField(
-                            douyin.video.hasWaterMark(),
+                            douyin.video.hasWaterMark,
                             false
                         )
                         video.setField(
-                            douyin.video.hasSuffixWaterMark(),
+                            douyin.video.hasSuffixWaterMark,
                             false
                         )
                     }

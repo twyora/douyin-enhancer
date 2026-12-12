@@ -62,7 +62,7 @@ object FeedDoubleTapOpenCommentHooker : DouyinBaseHooker() {
             ).also {
                 if (verbose) {
                     val awemeId = aweme.getFieldOrNull<String>(
-                        douyin.aweme.aid()
+                        douyin.aweme.aid
                     )
                     YLog.debug("$TAG: dispatched open-comment-panel event for current aweme, aid: $awemeId")
                 }

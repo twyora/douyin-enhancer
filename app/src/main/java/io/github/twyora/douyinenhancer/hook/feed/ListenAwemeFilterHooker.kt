@@ -43,7 +43,7 @@ object ListenAwemeFilterHooker : DouyinBaseHooker() {
                 val awemeId = args.firstOrNull {
                     douyin.aweme.selfClass?.isInstance(it) == true
                 }?.getFieldOrNull<String>(
-                    douyin.aweme.aid()
+                    douyin.aweme.aid
                 )
                 YLog.debug("$TAG: bypassing listen aweme filter for aweme id: $awemeId")
             }

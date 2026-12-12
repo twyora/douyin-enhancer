@@ -59,14 +59,14 @@ object FeedDownloadHooker : DouyinBaseHooker() {
                 return@intercept null
             }
             val actionStatus = actionCheckResult.getField(
-                douyin.actionCheckResult.actionStatus()
+                douyin.actionCheckResult.actionStatus
             ) ?: run {
                 YLog.warn("$TAG: action status is null")
                 return@intercept actionCheckResult
             }
 
             val normalStatus = douyin.actionStatus.selfClass?.getStaticField(
-                douyin.actionStatus.normal()
+                douyin.actionStatus.normal
             )
 
             if (actionStatus != normalStatus) {
@@ -74,7 +74,7 @@ object FeedDownloadHooker : DouyinBaseHooker() {
                     YLog.debug("$TAG: forcing action status from $actionStatus to $normalStatus to allow download")
                 }
                 actionCheckResult.setField(
-                    douyin.actionCheckResult.actionStatus(),
+                    douyin.actionCheckResult.actionStatus,
                     normalStatus
                 )
             }
@@ -113,9 +113,9 @@ object FeedDownloadHooker : DouyinBaseHooker() {
                     YLog.debug("$TAG: resetting aweme download status from $downloadStatus to 0 to allow download")
                 }
                 aweme.getField(
-                    douyin.aweme.status()
+                    douyin.aweme.status
                 )?.setField(
-                    douyin.awemeStatus.downloadStatus(),
+                    douyin.awemeStatus.downloadStatus,
                     0
                 )
             }

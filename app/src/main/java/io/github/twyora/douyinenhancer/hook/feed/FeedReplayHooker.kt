@@ -49,7 +49,7 @@ object FeedReplayHooker : DouyinBaseHooker() {
                 return@intercept result
             }
             val code = status.getField<Int>(
-                douyin.videoPlayerStatus.code()
+                douyin.videoPlayerStatus.code
             ) ?: run {
                 YLog.error("$TAG: video player event code is null")
                 return@intercept result

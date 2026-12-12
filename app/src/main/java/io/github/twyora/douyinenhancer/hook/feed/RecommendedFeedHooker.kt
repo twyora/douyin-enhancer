@@ -88,7 +88,7 @@ object RecommendedFeedHooker : DouyinBaseHooker() {
                     // begin unvalidated filter condition
                     (blockAd.value && it?.invokeMethodOrNull<Boolean>(douyin.aweme.getAd()) == true) ||
                         (blockEcom.value && it?.invokeMethodOrNull<Boolean>(douyin.aweme.isEcomAweme()) == true) ||
-                        (blockGrouponLargeCard.value && it?.getFieldOrNull(douyin.aweme.grouponLargeCard()) != null) ||
+                        (blockGrouponLargeCard.value && it?.getFieldOrNull(douyin.aweme.grouponLargeCard) != null) ||
                         (blockLive.value && it?.invokeMethodOrNull<Boolean>(douyin.aweme.isLive()) == true) ||
                         (blockMultiImage.value && it?.invokeMethodOrNull<Boolean>(douyin.aweme.isMultiImage()) == true) ||
                         // end unvalidated filter condition
@@ -137,7 +137,7 @@ object RecommendedFeedHooker : DouyinBaseHooker() {
         if (aweme.invokeMethodOrNull<Boolean>(douyin.aweme.isNormalVideo()) == false) {
             return false
         }
-        val duration = aweme.getFieldOrNull<Int>(douyin.aweme.duration()) ?: return false
+        val duration = aweme.getFieldOrNull<Int>(douyin.aweme.duration) ?: return false
         return duration != 0 && duration !in filter.shortDurationLimit.value..filter.longDurationLimit.value
     }
 
@@ -150,11 +150,11 @@ object RecommendedFeedHooker : DouyinBaseHooker() {
             return false
         }
 
-        val statsObj = aweme.getFieldOrNull(douyin.aweme.statistics())
+        val statsObj = aweme.getFieldOrNull(douyin.aweme.statistics)
             ?: return false
 
         if (ConfigManager.recommendedFeedFilter.collectCountMin.value <= ConfigManager.recommendedFeedFilter.collectCountMax.value) {
-            val collectCount = statsObj.getFieldOrNull<Long>(douyin.awemeStatistics.collectCount())
+            val collectCount = statsObj.getFieldOrNull<Long>(douyin.awemeStatistics.collectCount)
             if (collectCount != null && with(ConfigManager.recommendedFeedFilter) {
                     collectCount !in collectCountMin.value..collectCountMax.value
                 }
@@ -164,7 +164,7 @@ object RecommendedFeedHooker : DouyinBaseHooker() {
         }
 
         if (ConfigManager.recommendedFeedFilter.commentCountMin.value <= ConfigManager.recommendedFeedFilter.commentCountMax.value) {
-            val commentCount = statsObj.getFieldOrNull<Long>(douyin.awemeStatistics.commentCount())
+            val commentCount = statsObj.getFieldOrNull<Long>(douyin.awemeStatistics.commentCount)
             if (commentCount != null && with(ConfigManager.recommendedFeedFilter) {
                     commentCount !in commentCountMin.value..commentCountMax.value
                 }
@@ -174,7 +174,7 @@ object RecommendedFeedHooker : DouyinBaseHooker() {
         }
 
         if (ConfigManager.recommendedFeedFilter.diggCountMin.value <= ConfigManager.recommendedFeedFilter.diggCountMax.value) {
-            val diggCount = statsObj.getFieldOrNull<Long>(douyin.awemeStatistics.diggCount())
+            val diggCount = statsObj.getFieldOrNull<Long>(douyin.awemeStatistics.diggCount)
             if (diggCount != null && with(ConfigManager.recommendedFeedFilter) {
                     diggCount !in diggCountMin.value..diggCountMax.value
                 }
@@ -184,7 +184,7 @@ object RecommendedFeedHooker : DouyinBaseHooker() {
         }
 
         if (ConfigManager.recommendedFeedFilter.shareCountMin.value <= ConfigManager.recommendedFeedFilter.shareCountMax.value) {
-            val shareCount = statsObj.getFieldOrNull<Long>(douyin.awemeStatistics.shareCount())
+            val shareCount = statsObj.getFieldOrNull<Long>(douyin.awemeStatistics.shareCount)
             if (shareCount != null && with(ConfigManager.recommendedFeedFilter) {
                     shareCount !in shareCountMin.value..shareCountMax.value
                 }
@@ -200,7 +200,7 @@ object RecommendedFeedHooker : DouyinBaseHooker() {
         val titleRegexes = kwdFilterTitleRegexes
         if (titleRegexes.isNotEmpty()) {
             val title = aweme.getFieldOrNull<String>(
-                douyin.aweme.itemTitle()
+                douyin.aweme.itemTitle
             )
             if (!title.isNullOrBlank() && titleRegexes.any {
                     title.contains(it)
@@ -212,9 +212,9 @@ object RecommendedFeedHooker : DouyinBaseHooker() {
 
         val uidFilters = ConfigManager.recommendedFeedFilter.authorUidKeywords.value
         if (uidFilters.isNotEmpty()) {
-            val authorObj = aweme.getFieldOrNull(douyin.aweme.author())
+            val authorObj = aweme.getFieldOrNull(douyin.aweme.author)
             if (authorObj != null) {
-                val uid = authorObj.getFieldOrNull<String>(douyin.user.uid())
+                val uid = authorObj.getFieldOrNull<String>(douyin.user.uid)
                 if (uid != null && uid in uidFilters) {
                     return true
                 }
@@ -223,9 +223,9 @@ object RecommendedFeedHooker : DouyinBaseHooker() {
 
         val nicknameRegexes = kwdFilterAuthorNicknameRegexes
         if (nicknameRegexes.isNotEmpty()) {
-            val authorObj = aweme.getFieldOrNull(douyin.aweme.author())
+            val authorObj = aweme.getFieldOrNull(douyin.aweme.author)
             if (authorObj != null) {
-                val nickname = authorObj.getFieldOrNull<String>(douyin.user.nickname())
+                val nickname = authorObj.getFieldOrNull<String>(douyin.user.nickname)
                 if (!nickname.isNullOrBlank() && nicknameRegexes.any {
                         nickname.contains(it)
                     }
@@ -237,7 +237,7 @@ object RecommendedFeedHooker : DouyinBaseHooker() {
 
         val descRegexes = kwdFilterDescRegexes
         if (descRegexes.isNotEmpty()) {
-            val desc = aweme.getFieldOrNull<String>(douyin.aweme.desc())
+            val desc = aweme.getFieldOrNull<String>(douyin.aweme.desc)
             if (!desc.isNullOrBlank() && descRegexes.any {
                     desc.contains(it)
                 }

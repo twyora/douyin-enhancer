@@ -45,11 +45,11 @@ object PurifyShareLinkHooker : DouyinBaseHooker() {
             YLog.info("$TAG: purifying share link")
             // Keep the copied text limited to the link itself.
             config.setField(
-                douyin.shareLinkConfig.tips(),
+                douyin.shareLinkConfig.tips,
                 "%s"
             )
             config.setField(
-                douyin.shareLinkConfig.tail(),
+                douyin.shareLinkConfig.tail,
                 ""
             )
 

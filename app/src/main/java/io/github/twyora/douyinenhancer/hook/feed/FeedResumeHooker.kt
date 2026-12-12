@@ -37,9 +37,9 @@ object FeedResumeHooker : DouyinBaseHooker() {
             douyin.baseListFragmentPanel.canPlayOnVideoReady()
         ).intercept {
             val playStatus = instance.getFieldOrNull(
-                douyin.baseListFragmentPanel.mPlayStateHelper()
+                douyin.baseListFragmentPanel.mPlayStateHelper
             )?.getFieldOrNull<Int>(
-                douyin.playStatusHelper.playStatus()
+                douyin.playStatusHelper.playStatus
             ) ?: DouyinPackage.PlayStatusHelperModule.PLAY_STATUS_PAUSED
 
             if (playStatus != DouyinPackage.PlayStatusHelperModule.PLAY_STATUS_PAUSED) {

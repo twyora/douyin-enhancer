@@ -87,7 +87,7 @@ object HomeTopCornerEntranceHooker : DouyinBaseHooker() {
 
             val removed = rightEntrances.removeIf { entrance ->
                 entrance.getFieldOrNull<String>(
-                    douyin.topCornerEntranceData.entranceId()
+                    douyin.topCornerEntranceData.entranceId
                 ) in blockRightEntranceList
             }
             if (!removed) {
@@ -118,7 +118,7 @@ object HomeTopCornerEntranceHooker : DouyinBaseHooker() {
 
             val removed = leftEntrances.removeIf { entrance ->
                 entrance.getFieldOrNull<String>(
-                    douyin.topCornerEntranceData.entranceId()
+                    douyin.topCornerEntranceData.entranceId
                 ) in blockLeftEntranceList
             }
             if (!removed) {
@@ -126,7 +126,7 @@ object HomeTopCornerEntranceHooker : DouyinBaseHooker() {
             } else {
                 // Host caches the list after `proceed`, and replaces it with the modified one
                 douyin.topCornerEntranceDataSource.selfClass?.setStaticField(
-                    douyin.topCornerEntranceDataSource.leftEntranceList(),
+                    douyin.topCornerEntranceDataSource.leftEntranceList,
                     leftEntrances
                 )
             }

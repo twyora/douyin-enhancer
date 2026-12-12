@@ -29,7 +29,7 @@ object InTodayPublishDownloadUnfilterHooker : DouyinBaseHooker() {
     val downloadId by lazy {
         with(douyin.lppConfigModuleId) {
             selfClass?.getStaticFieldOrNull(
-                download()
+                download
             )?.invokeMethodOrNull<String>(
                 getId()
             )
@@ -72,35 +72,35 @@ object InTodayPublishDownloadUnfilterHooker : DouyinBaseHooker() {
         val defaultFunctionGroupList by lazy {
             with(douyin.lppConfigModuleId) {
                 val toStoryId = selfClass?.getStaticField(
-                    toStory()
+                    toStory
                 )?.invokeMethod<String>(getId())
 
                 val dislikeId = selfClass?.getStaticField(
-                    dislike()
+                    dislike
                 )?.invokeMethod<String>(getId())
 
                 val reportId = selfClass?.getStaticField(
-                    report()
+                    report
                 )?.invokeMethod<String>(getId())
 
                 val blockPostId = selfClass?.getStaticField(
-                    blockPost()
+                    blockPost
                 )?.invokeMethod<String>(getId())
 
                 val authId = selfClass?.getStaticField(
-                    auth()
+                    auth
                 )?.invokeMethod<String>(getId())
 
                 val timingCloseId = selfClass?.getStaticField(
-                    timingClose()
+                    timingClose
                 )?.invokeMethod<String>(getId())
 
                 val autoFeedId = selfClass?.getStaticField(
-                    autoFeed()
+                    autoFeed
                 )?.invokeMethod<String>(getId())
 
                 val autoFeedPadId = selfClass?.getStaticField(
-                    autoFeedPad()
+                    autoFeedPad
                 )?.invokeMethod<String>(getId())
 
                 listOfNotNull(
@@ -184,11 +184,11 @@ object InTodayPublishDownloadUnfilterHooker : DouyinBaseHooker() {
             // Look for a download button among these lines
             val allowDownload = shareLines.any { shareLine ->
                 val shareBtns = shareLine?.getField<List<*>>(
-                    douyin.sharePanelLine.line()
+                    douyin.sharePanelLine.line
                 )
                 shareBtns?.any { btn ->
                     btn?.getFieldOrNull(
-                        douyin.sharePanelBtn.key()
+                        douyin.sharePanelBtn.key
                     ) == downloadId
                 } ?: false
             }
@@ -200,7 +200,7 @@ object InTodayPublishDownloadUnfilterHooker : DouyinBaseHooker() {
 
                     val downloadBtn = douyin.sharePanelBtn.selfClass?.createInstance()?.apply {
                         this.setField(
-                            douyin.sharePanelBtn.key(),
+                            douyin.sharePanelBtn.key,
                             downloadId
                         )
                     }
@@ -211,7 +211,7 @@ object InTodayPublishDownloadUnfilterHooker : DouyinBaseHooker() {
 
                     val downloadLine = douyin.sharePanelLine.selfClass?.createInstance()?.apply {
                         this.setField(
-                            douyin.sharePanelLine.line(),
+                            douyin.sharePanelLine.line,
                             listOf(downloadBtn)
                         )
                     }

@@ -73,13 +73,13 @@ object FeedKeepCleanModeHooker : DouyinBaseHooker() {
             }
 
             val dismissWithSurface = event.getField<Boolean>(
-                douyin.dismissWindowEvent.dismissWithSurface()
+                douyin.dismissWindowEvent.dismissWithSurface
             ) ?: run {
                 YLog.error("$TAG: dismissWithSurface field is null in event")
                 return@intercept proceed()
             }
             val enterMethod = event.getField<String>(
-                douyin.dismissWindowEvent.enterMethod()
+                douyin.dismissWindowEvent.enterMethod
             ) ?: run {
                 YLog.error("$TAG: enterMethod field is null in event")
                 return@intercept proceed()
