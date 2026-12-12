@@ -144,11 +144,11 @@ object FeedDownloadHooker : DouyinBaseHooker() {
 
             val response = douyin.sharePrivacyVideoApi.privacyVideoResponse.selfClass?.createInstance()?.apply {
                 setFieldQuietly(
-                    douyin.sharePrivacyVideoApi.privacyVideoResponse.msg(),
+                    douyin.sharePrivacyVideoApi.privacyVideoResponse.msg,
                     ""
                 )
                 setFieldQuietly(
-                    douyin.sharePrivacyVideoApi.privacyVideoResponse.status(),
+                    douyin.sharePrivacyVideoApi.privacyVideoResponse.status,
                     0
                 )
             } ?: run {
