@@ -7,8 +7,8 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.reflect.getStaticFieldOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.getStaticFieldOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object FeedComponentHooker : YukiBaseHooker() {
@@ -89,19 +89,26 @@ object FeedComponentHooker : YukiBaseHooker() {
             YLog.info("$TAG: playback component block is disabled, skipping hook")
             return
         }
-        installPlaybackComponentBlockHook()
+        installPlaybackComponentBlockHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install playback component block hook", throwable)
+        }
     }
 
-    private fun installPlaybackComponentBlockHook(): YukiHookCreator.MemberHooker<*>.Handle? =
-        packageInstance.fluxComponentDataAction.selfClass?.resolveMethodOrNull(
+    private fun installPlaybackComponentBlockHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.fluxComponentDataAction.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.fluxComponentDataAction.getSet()
-        )?.intercept {
+        ).intercept {
             proceed<MutableSet<*>>()?.apply {
                 removeAll(blockComponentItems)
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to block playback components", throwable)
             }
         }
+    }
 }

@@ -17,9 +17,9 @@ import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.ui.legacy.LegacyConfigDeprecationDialog
-import io.github.twyora.douyinenhancer.utils.reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.invokeMethodOnlyQuietly
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.getField
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOnlyQuietly
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object SettingsEntryHooker : YukiBaseHooker() {
@@ -32,14 +32,22 @@ object SettingsEntryHooker : YukiBaseHooker() {
         get() = !ConfigManager.module.verboseDisabled.value
 
     override fun onHook() {
-        installModuleSettingsEntryHook()
-        installAboutAwemeLongClickOpenSettingsHook()
+        installModuleSettingsEntryHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install module settings entry hook", throwable)
+        }
+        installAboutAwemeLongClickOpenSettingsHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install about-aweme long-click open settings hook", throwable)
+        }
     }
 
-    private fun installModuleSettingsEntryHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.douYinSettingNewVersionActivity.selfClass?.resolveMethodOrNull(
+    private fun installModuleSettingsEntryHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.douYinSettingNewVersionActivity.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.douYinSettingNewVersionActivity.onResume()
-        )?.intercept {
+        ).intercept {
             val result = proceed()
 
             val activity = instanceOrNull<Activity>() ?: run {
@@ -47,10 +55,10 @@ object SettingsEntryHooker : YukiBaseHooker() {
                 return@intercept result
             }
 
-            val settingsScrollView = instance.getFieldOrNull<ViewGroup?>(
+            val settingsScrollView = instance.getField<ViewGroup?>(
                 packageInstance.douYinSettingNewVersionActivity.settingsScrollView()
             ) ?: run {
-                YLog.error("$TAG: settings scroll view field not found")
+                YLog.error("$TAG: settings scroll view field is null")
                 return@intercept result
             }
 
@@ -124,17 +132,21 @@ object SettingsEntryHooker : YukiBaseHooker() {
             )
 
             result
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to inject module settings entry", throwable)
             }
         }
     }
 
-    private fun installAboutAwemeLongClickOpenSettingsHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.douYinSettingNewVersionActivity.selfClass?.resolveMethodOrNull(
+    private fun installAboutAwemeLongClickOpenSettingsHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.douYinSettingNewVersionActivity.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.douYinSettingNewVersionActivity.onResume()
-        )?.intercept {
+        ).intercept {
             val result = proceed()
 
             val activity = instanceOrNull<Activity>() ?: run {
@@ -142,10 +154,10 @@ object SettingsEntryHooker : YukiBaseHooker() {
                 return@intercept result
             }
 
-            val settingsScrollView = activity.getFieldOrNull<ViewGroup>(
+            val settingsScrollView = activity.getField<ViewGroup>(
                 packageInstance.douYinSettingNewVersionActivity.settingsScrollView()
             ) ?: run {
-                YLog.error("$TAG: settings scroll view field not found")
+                YLog.error("$TAG: settings scroll view field is null")
                 return@intercept result
             }
 
@@ -168,7 +180,7 @@ object SettingsEntryHooker : YukiBaseHooker() {
             }
 
             result
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to attach long click to open settings", throwable)
             }

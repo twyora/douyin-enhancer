@@ -7,8 +7,8 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.getField
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object FeedKeepCleanModeHooker : YukiBaseHooker() {
@@ -23,15 +23,22 @@ object FeedKeepCleanModeHooker : YukiBaseHooker() {
             return
         }
 
-        installDismissWindowHook()
-        installDismissWindowEventHook()
+        installDismissWindowHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install dismiss window hook", throwable)
+        }
+        installDismissWindowEventHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install dismiss window event hook", throwable)
+        }
     }
 
-    private fun installDismissWindowHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        // Why does ktlint convert block returns to expression bodies sometimes, but not always?
-        return packageInstance.pinchViewModel.selfClass?.resolveMethodOrNull(
+    private fun installDismissWindowHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.pinchViewModel.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.pinchViewModel.dismissWindow()
-        )?.intercept {
+        ).intercept {
             // NOTE: null: state-reset signal
             val dismiss = args.firstNotNullOfOrNull {
                 it as? Boolean
@@ -46,17 +53,21 @@ object FeedKeepCleanModeHooker : YukiBaseHooker() {
             } else {
                 proceed()
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to hook clean-mode exit", throwable)
             }
         }
     }
 
-    private fun installDismissWindowEventHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.pinchViewModel.selfClass?.resolveMethodOrNull(
+    private fun installDismissWindowEventHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.pinchViewModel.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.pinchViewModel.setDismissWindowEvent()
-        )?.intercept {
+        ).intercept {
             val event = args.firstOrNull {
                 packageInstance.dismissWindowEvent.selfClass?.isInstance(it) == true
             } ?: run {
@@ -64,16 +75,16 @@ object FeedKeepCleanModeHooker : YukiBaseHooker() {
                 return@intercept proceed()
             }
 
-            val dismissWithSurface = event.getFieldOrNull<Boolean>(
+            val dismissWithSurface = event.getField<Boolean>(
                 packageInstance.dismissWindowEvent.dismissWithSurface()
             ) ?: run {
-                YLog.error("$TAG: dismissWithSurface field not found in event")
+                YLog.error("$TAG: dismissWithSurface field is null in event")
                 return@intercept proceed()
             }
-            val enterMethod = event.getFieldOrNull<String>(
+            val enterMethod = event.getField<String>(
                 packageInstance.dismissWindowEvent.enterMethod()
             ) ?: run {
-                YLog.error("$TAG: enterMethod field not found in event")
+                YLog.error("$TAG: enterMethod field is null in event")
                 return@intercept proceed()
             }
 
@@ -86,7 +97,7 @@ object FeedKeepCleanModeHooker : YukiBaseHooker() {
             } else {
                 proceed()
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to hook dismiss event publisher", throwable)
             }

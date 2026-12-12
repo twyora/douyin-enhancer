@@ -13,16 +13,17 @@ import com.shakster.gifkt.GifEncoder
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
+import io.github.twyora.douyinenhancer.utils.HookTransaction
+import io.github.twyora.douyinenhancer.utils.Reflect.getField
+import io.github.twyora.douyinenhancer.utils.Reflect.getStaticField
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOnly
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOnlyQuietly
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeStaticMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.setField
 import io.github.twyora.douyinenhancer.utils.crypto.md5Hex
 import io.github.twyora.douyinenhancer.utils.file.MimeTypeDetector
-import io.github.twyora.douyinenhancer.utils.hook.HookTransaction
-import io.github.twyora.douyinenhancer.utils.reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.getStaticFieldOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.invokeMethodOnlyQuietly
-import io.github.twyora.douyinenhancer.utils.reflect.invokeMethodOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.invokeStaticMethodOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.setFieldQuietly
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.io.buffered
@@ -45,51 +46,57 @@ object CommentEmojiHooker : YukiBaseHooker() {
             return
         }
 
-        val transaction = HookTransaction(TAG)
-        // Force "save to album" button visible for emoji comments.
-        transaction.add(::installSaveEmojiToAlbumButtonHook.name) {
-            installSaveEmojiToAlbumButtonHook()
+        HookTransaction.begin {
+            install {
+                // Force "save to album" button visible for emoji comments.
+                installSaveEmojiToAlbumButtonHook()
+            }
+            install {
+                // Before the save button's download callback fires, inject emoji URLs into
+                // comment.imageList[0].downloadUrl so the downloader picks them up.
+                // Without it: the downloader fetches nothing because imageList is empty.
+                installClickSaveEmojiToAlbumButtonCallbackHook()
+            }
+            install {
+                // Intercept emoji download completion: detect real file type, convert video
+                // to GIF if needed, copy to album, show result toast, skip original handler
+                // — otherwise every downloaded emoji is saved as .png with MIME image/png.
+                installEmojiDownloadedCallbackHook()
+            }
+            install {
+                // The host app does not implement createUri for some file types (e.g. heif), so it
+                // returns no URI for them. This hook supplements that missing logic: when createUri
+                // yields no URI, it builds one via getImageUri manually and also writes it into the
+                // caller's out-parameter array.
+                installCreateUriHook()
+            }
+        }.onFailure { throwable ->
+            YLog.error("$TAG: failed to install comment emoji hooks", throwable)
         }
-        // Before the save button's download callback fires, inject emoji URLs into
-        // comment.imageList[0].downloadUrl so the downloader picks them up.
-        // Without it: the downloader fetches nothing because imageList is empty.
-        transaction.add(::installClickSaveEmojiToAlbumButtonCallbackHook.name) {
-            installClickSaveEmojiToAlbumButtonCallbackHook()
-        }
-        // Intercept emoji download completion: detect real file type, convert video
-        // to GIF if needed, copy to album, show result toast, skip original handler
-        // — otherwise every downloaded emoji is saved as .png with MIME image/png.
-        transaction.add(::installEmojiDownloadedCallbackHook.name) {
-            installEmojiDownloadedCallbackHook()
-        }
-        // The host app does not implement createUri for some file types (e.g. heif), so it
-        // returns no URI for them. This hook supplements that missing logic: when createUri
-        // yields no URI, it builds one via getImageUri manually and also writes it into the
-        // caller's out-parameter array.
-        transaction.add(::installCreateUriHook.name) {
-            installCreateUriHook()
-        }
-        transaction.commit()
     }
 
-    private fun installSaveEmojiToAlbumButtonHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.saveImageActionItem.selfClass?.resolveMethodOrNull(
+    private fun installSaveEmojiToAlbumButtonHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.saveImageActionItem.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.saveImageActionItem.isVisible()
-        )?.intercept {
-            val comment = instance.getFieldOrNull(
+        ).intercept {
+            val comment = instance.getField(
                 packageInstance.commentLongPressItemModel.commentActionParams()
-            )?.getFieldOrNull(
+            )?.getField(
                 packageInstance.commentActionParams.comment()
             ) ?: run {
-                YLog.error("$TAG: failed to get comment from save image action item")
+                YLog.error("$TAG: comment from save image action item is null")
                 return@intercept proceed()
             }
 
-            val emojiUrls = comment.getFieldOrNull(
+            val emojiUrls = comment.getField(
                 packageInstance.comment.emoji()
-            )?.getFieldOrNull(
+            )?.getField(
                 packageInstance.emoji.animateUrl()
-            )?.getFieldOrNull<List<String>>(
+            )?.getField<List<String>>(
                 packageInstance.urlModel.urlList()
             )?.takeIf {
                 it.isNotEmpty()
@@ -104,31 +111,35 @@ object CommentEmojiHooker : YukiBaseHooker() {
             } else {
                 proceed()
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to make save image button visible for emoji", throwable)
             }
         }
     }
 
-    private fun installClickSaveEmojiToAlbumButtonCallbackHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.saveImageActionItem.selfClass?.resolveMethodOrNull(
+    private fun installClickSaveEmojiToAlbumButtonCallbackHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.saveImageActionItem.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.saveImageActionItem.onClick()
-        )?.intercept {
-            val comment = instance.getFieldOrNull(
+        ).intercept {
+            val comment = instance.getField(
                 packageInstance.commentLongPressItemModel.commentActionParams()
-            )?.getFieldOrNull(
+            )?.getField(
                 packageInstance.commentActionParams.comment()
             ) ?: run {
-                YLog.error("$TAG: failed to get comment from ${instance::class.qualifiedName}")
+                YLog.error("$TAG: comment from ${instance::class.qualifiedName} is null")
                 return@intercept proceed()
             }
 
-            val emojiUrls = comment.getFieldOrNull(
+            val emojiUrls = comment.getField(
                 packageInstance.comment.emoji()
-            )?.getFieldOrNull(
+            )?.getField(
                 packageInstance.emoji.animateUrl()
-            )?.getFieldOrNull<List<String>>(
+            )?.getField<List<String>>(
                 packageInstance.urlModel.urlList()
             ) ?: return@intercept proceed()
 
@@ -143,17 +154,21 @@ object CommentEmojiHooker : YukiBaseHooker() {
             }
 
             proceed(arrayOf(0))
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to inject emoji URL(s) into save image download pipeline", throwable)
             }
         }
     }
 
-    private fun installEmojiDownloadedCallbackHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.commentImageSaveDownloadListener.selfClass?.resolveMethodOrNull(
+    private fun installEmojiDownloadedCallbackHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.commentImageSaveDownloadListener.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.commentImageSaveDownloadListener.onSuccessed()
-        )?.intercept {
+        ).intercept {
             val downloadInfo = args.firstOrNull {
                 packageInstance.downloadInfo.selfClass?.isInstance(it) == true
             } ?: run {
@@ -161,18 +176,18 @@ object CommentEmojiHooker : YukiBaseHooker() {
                 return@intercept proceed()
             }
 
-            val dlUrl = downloadInfo.getFieldOrNull<String>(
+            val dlUrl = downloadInfo.getField<String>(
                 packageInstance.downloadInfo.url()
             ) ?: run {
-                YLog.error("$TAG: failed to get download url from download info, skipping emoji handling")
+                YLog.error("$TAG: download url from download info is null, skipping emoji handling")
                 return@intercept proceed()
             }
 
             // downloaded file save path
-            val sourcePath = downloadInfo.invokeMethodOrNull<String?>(
+            val sourcePath = downloadInfo.invokeMethod<String?>(
                 packageInstance.downloadInfo.getTargetFilePath()
             ) ?: run {
-                YLog.error("$TAG: failed to get downloaded emoji file path")
+                YLog.error("$TAG: downloaded emoji file path is null")
                 return@intercept proceed()
             }
             val sourceFileInfo = MimeTypeDetector.default.detect(sourcePath).getOrThrow()
@@ -199,7 +214,7 @@ object CommentEmojiHooker : YukiBaseHooker() {
                 YLog.info("$TAG: source MIME type is animated HEIF, converting to GIF")
 
                 val gifTempPath = "${
-                    packageInstance.ugFileUtils.selfClass?.invokeStaticMethodOrNull<String>(
+                    packageInstance.ugFileUtils.selfClass?.invokeStaticMethod<String>(
                         packageInstance.ugFileUtils.getStorageDir(),
                         "/comment/images",
                         false
@@ -216,7 +231,7 @@ object CommentEmojiHooker : YukiBaseHooker() {
             }
 
             // copy to album
-            val saveFilePath = packageInstance.ugFileUtils.selfClass?.invokeStaticMethodOrNull<String>(
+            val saveFilePath = packageInstance.ugFileUtils.selfClass?.invokeStaticMethod<String>(
                 packageInstance.ugFileUtils.getExternalStorageDir(),
                 "/douyin/comment",
                 false,
@@ -228,34 +243,34 @@ object CommentEmojiHooker : YukiBaseHooker() {
                     YLog.debug("$TAG: saving emoji to $it")
                 }
             } ?: run {
-                YLog.error("$TAG: failed to get album save path")
+                YLog.error("$TAG: album save path is null")
                 return@intercept proceed()
             }
 
-            val cpRet = packageInstance.ugFileUtils.selfClass?.invokeStaticMethodOrNull<Boolean>(
+            val cpRet = packageInstance.ugFileUtils.selfClass?.invokeStaticMethod<Boolean>(
                 packageInstance.ugFileUtils.copyFile(),
                 fileToSave,
                 saveFilePath,
                 false,
                 null,
-                instance.getFieldOrNull(
+                instance.getField(
                     packageInstance.commentImageSaveDownloadListener.listenerProviderParam()
-                )?.getFieldOrNull(
+                )?.getField(
                     packageInstance.listenerProviderParam.cert()
                 )
             )
 
             // shows success dialog
-            val context = instance.getFieldOrNull(
+            val context = instance.getField(
                 packageInstance.commentImageSaveDownloadListener.listenerProviderParam()
-            )?.getFieldOrNull<Context>(
+            )?.getField<Context>(
                 packageInstance.listenerProviderParam.context()
             ) ?: run {
-                YLog.error("$TAG: unable to get Context from download listener")
+                YLog.error("$TAG: Context from download listener is null")
                 return@intercept proceed()
             }
 
-            instance.invokeMethodOnlyQuietly(
+            instance.invokeMethodOnly(
                 packageInstance.commentImageSaveDownloadListener.notifyResult(),
                 context,
                 cpRet
@@ -266,17 +281,21 @@ object CommentEmojiHooker : YukiBaseHooker() {
             }
 
             null
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to run emoji download completion callback", throwable)
             }
         }
     }
 
-    private fun installCreateUriHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.ugFileUtils.selfClass?.resolveMethodOrNull(
+    private fun installCreateUriHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.ugFileUtils.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.ugFileUtils.createUri()
-        )?.intercept {
+        ).intercept {
             val uriRet = proceed<Uri?>()
             // original createUri succeeded
             if (uriRet != null && uriRet != Uri.EMPTY) {
@@ -310,15 +329,15 @@ object CommentEmojiHooker : YukiBaseHooker() {
                 filePath.lastIndexOf(File.separator) + 1
             )
 
-            val context = packageInstance.ugFileUtils.selfClass?.getStaticFieldOrNull<Context>(
+            val context = packageInstance.ugFileUtils.selfClass?.getStaticField<Context>(
                 packageInstance.ugFileUtils.context()
             ) ?: run {
-                YLog.error("$TAG: unable to get Context from ugFileUtils")
+                YLog.error("$TAG: Context from ugFileUtils is null")
                 return@intercept uriRet
             }
             val tokenCert = args[3]
 
-            val finalUri = packageInstance.ugFileUtils.selfClass?.invokeStaticMethodOrNull<Uri>(
+            val finalUri = packageInstance.ugFileUtils.selfClass?.invokeStaticMethod<Uri>(
                 packageInstance.ugFileUtils.getImageUri(),
                 context,
                 fileName,
@@ -326,7 +345,7 @@ object CommentEmojiHooker : YukiBaseHooker() {
                 fileRelPath,
                 tokenCert
             ) ?: run {
-                YLog.error("$TAG: failed to create URI for $fileName")
+                YLog.error("$TAG: URI for $fileName is null")
                 return@intercept uriRet
             }
 
@@ -340,7 +359,7 @@ object CommentEmojiHooker : YukiBaseHooker() {
                 it[0] = finalUri
             }
             finalUri
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to build URI for image or video", throwable)
             }
@@ -348,65 +367,65 @@ object CommentEmojiHooker : YukiBaseHooker() {
     }
 
     private fun injectEmojiUrls(comment: Any, emojiUrls: List<String>) {
-        var imageList = comment.getFieldOrNull<List<*>>(
+        var imageList = comment.getField<List<*>>(
             packageInstance.comment.imageList()
         )
         if (imageList.isNullOrEmpty()) {
             val newStruct = packageInstance.commentImageStruct.selfClass?.createInstance()
             imageList = listOf(newStruct)
-            comment.setFieldQuietly(
+            comment.setField(
                 packageInstance.comment.imageList(),
                 imageList
             )
         }
 
         val targetStruct = imageList[0]
-        var urlModel = targetStruct?.getFieldOrNull(
+        var urlModel = targetStruct?.getField(
             packageInstance.commentImageStruct.downloadUrl()
         )
         if (urlModel == null) {
             urlModel = packageInstance.urlModel.selfClass?.createInstance()
-            targetStruct?.setFieldQuietly(
+            targetStruct?.setField(
                 packageInstance.commentImageStruct.downloadUrl(),
                 urlModel
             )
         }
-        urlModel?.setFieldQuietly(packageInstance.urlModel.urlList(), emojiUrls)
+        urlModel?.setField(packageInstance.urlModel.urlList(), emojiUrls)
     }
 
     private fun convertMedia2Gif(mediaPath: String, gifPath: String): Boolean {
-        val heifImage = packageInstance.heifImage.selfClass?.invokeStaticMethodOrNull(
+        val heifImage = packageInstance.heifImage.selfClass?.invokeStaticMethod(
             packageInstance.heifImage.create(),
             File(mediaPath).readBytes()
         )
         if (heifImage == null) {
-            YLog.error("$TAG: failed to create HeifImage from $mediaPath")
+            YLog.error("$TAG: HeifImage from $mediaPath is null")
             return false
         }
 
         try {
-            val frameCount = heifImage.invokeMethodOrNull<Int>(
+            val frameCount = heifImage.invokeMethod<Int>(
                 packageInstance.heifImage.getFrameCount()
             ) ?: run {
-                YLog.error("$TAG: failed to get frame count")
+                YLog.error("$TAG: frame count is null")
                 return false
             }
-            val frameDuration = heifImage.invokeMethodOrNull<IntArray>(
+            val frameDuration = heifImage.invokeMethod<IntArray>(
                 packageInstance.heifImage.getFrameDurations()
             ) ?: run {
-                YLog.error("$TAG: failed to get frame durations")
+                YLog.error("$TAG: frame durations is null")
                 return false
             }
-            val frameWidth = heifImage.invokeMethodOrNull<Int>(
+            val frameWidth = heifImage.invokeMethod<Int>(
                 packageInstance.heifImage.getWidth()
             ) ?: run {
-                YLog.error("$TAG: failed to get frame width")
+                YLog.error("$TAG: frame width is null")
                 return false
             }
-            val frameHeight = heifImage.invokeMethodOrNull<Int>(
+            val frameHeight = heifImage.invokeMethod<Int>(
                 packageInstance.heifImage.getHeight()
             ) ?: run {
-                YLog.error("$TAG: failed to get frame height")
+                YLog.error("$TAG: frame height is null")
                 return false
             }
 
@@ -414,18 +433,18 @@ object CommentEmojiHooker : YukiBaseHooker() {
 
             GifEncoder(SystemFileSystem.sink(Path(gifPath)).buffered()).use { gifEncoder ->
                 for (i in 0 until frameCount) {
-                    val heifFrame = heifImage.invokeMethodOrNull(
+                    val heifFrame = heifImage.invokeMethod(
                         packageInstance.heifImage.getFrame(),
                         i
                     )
                     if (heifFrame == null) {
-                        YLog.warn("$TAG: failed to get frame $i, skipping")
+                        YLog.warn("$TAG: frame $i is null, skipping")
                         continue
                     }
 
                     val frameBitmap = createBitmap(frameWidth, frameHeight)
                     try {
-                        heifFrame.invokeMethodOnlyQuietly(
+                        heifFrame.invokeMethodOnly(
                             packageInstance.heifFrame.renderFrame(),
                             frameWidth,
                             frameHeight,

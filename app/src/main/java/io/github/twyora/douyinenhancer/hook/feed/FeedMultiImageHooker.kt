@@ -8,12 +8,13 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
+import io.github.twyora.douyinenhancer.utils.Reflect.getField
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeStaticMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.setField
 import io.github.twyora.douyinenhancer.utils.file.MimeTypeDetector
-import io.github.twyora.douyinenhancer.utils.reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.invokeMethodOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.invokeStaticMethodOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.setFieldQuietly
 import java.io.File
 import java.io.FileInputStream
 import org.apache.commons.collections4.queue.CircularFifoQueue
@@ -36,29 +37,47 @@ object FeedMultiImageHooker : YukiBaseHooker() {
             return
         }
 
-        installInjectPlayUrlIntoImageDownloadHook()
+        installInjectPlayUrlIntoImageDownloadHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install inject play URL into image download hook", throwable)
+        }
 
-        installConvertVvicImageToPngHook()
+        installConvertVvicImageToPngHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install convert vvic image to png hook", throwable)
+        }
 
-        installConvertSingleVvicImageToMp4Hook()
-        installConvertMultiVvicImagesToMp4Hook()
-        installDisableSaveImageToVideoLocalWaterMaskHook()
+        installConvertSingleVvicImageToMp4Hook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install convert single vvic image to mp4 hook", throwable)
+        }
+        installConvertMultiVvicImagesToMp4Hook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install convert multi vvic images to mp4 hook", throwable)
+        }
+        installDisableSaveImageToVideoLocalWaterMaskHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install disable save-image-to-video local watermark hook", throwable)
+        }
 
-        installConvertVvicCoverImageToPngHook()
-        installDisableVEAddLiveVideoWaterMarkHook()
+        installConvertVvicCoverImageToPngHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install convert vvic cover image to png hook", throwable)
+        }
+        installDisableVEAddLiveVideoWaterMarkHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install disable ve-add-live-video-water-mark hook", throwable)
+        }
     }
 
-    private fun installInjectPlayUrlIntoImageDownloadHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.downloadAction.selfClass?.resolveMethodOrNull(
+    private fun installInjectPlayUrlIntoImageDownloadHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.downloadAction.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.downloadAction.startDownload()
-        )?.intercept {
-            val aweme = instance.getFieldOrNull(
+        ).intercept {
+            val aweme = instance.getField(
                 packageInstance.downloadAction.aweme()
             ) ?: run {
-                YLog.error("$TAG: aweme not found in download action")
+                YLog.error("$TAG: aweme is null in download action")
                 return@intercept proceed()
             }
-            if (aweme.invokeMethodOrNull<Boolean>(
+            if (aweme.invokeMethod<Boolean>(
                     packageInstance.aweme.isMultiImage()
                 ) == false
             ) {
@@ -75,7 +94,7 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                 seenAwemeIds.add(it)
             }
 
-            val awemeImages = aweme.getFieldOrNull<List<*>>(
+            val awemeImages = aweme.getField<List<*>>(
                 packageInstance.aweme.images()
             ).takeIf {
                 !it.isNullOrEmpty()
@@ -90,27 +109,27 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                 }
 
                 // use the play URL as the image download URL
-                imageStruct.getFieldOrNull<List<*>>(
+                imageStruct.getField<List<*>>(
                     packageInstance.imageUrlStruct.urlList()
                 ).takeIf {
                     !it.isNullOrEmpty()
                 }?.let {
-                    imageStruct.setFieldQuietly(
+                    imageStruct.setField(
                         packageInstance.imageUrlStruct.downloadUrlList(),
                         it
                     )
                 } ?: run {
-                    YLog.warn("$TAG: image has no play URL, skipping watermark-free injection")
+                    YLog.warn("$TAG: image has no play URL")
                 }
 
                 // also replace the video's download URL when the post has a video
-                imageStruct.getFieldOrNull(
+                imageStruct.getField(
                     packageInstance.imageUrlStruct.video()
                 )?.let { video ->
-                    video.invokeMethodOrNull(
+                    video.invokeMethod(
                         packageInstance.video.getPlayAddr()
                     )?.let { playAddr ->
-                        video.setFieldQuietly(
+                        video.setField(
                             packageInstance.video.downloadAddr(),
                             playAddr
                         )
@@ -118,11 +137,11 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                             YLog.debug("$TAG: play URL used as video download address")
                         }
                     }?.also {
-                        video.setFieldQuietly(
+                        video.setField(
                             packageInstance.video.hasWaterMark(),
                             false
                         )
-                        video.setFieldQuietly(
+                        video.setField(
                             packageInstance.video.hasSuffixWaterMark(),
                             false
                         )
@@ -130,31 +149,40 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                 }
             }
             proceed()
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to inject play URL into image download", throwable)
             }
         }
     }
 
-    private fun installDisableSaveImageToVideoLocalWaterMaskHook(): YukiHookCreator.MemberHooker<*>.Handle? =
-        packageInstance.abTestServiceImpl.selfClass?.resolveMethodOrNull(
+    private fun installDisableSaveImageToVideoLocalWaterMaskHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.abTestServiceImpl.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.abTestServiceImpl.enableSaveImageToVideoLocalWaterMask()
-        )?.intercept {
+        ).intercept {
             if (verbose) {
                 YLog.debug("$TAG: disabling local watermark for save-image-to-video")
             }
             false
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to disable save-image-to-video local watermark", throwable)
             }
         }
+    }
 
-    private fun installConvertVvicCoverImageToPngHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.downloadLivePhotoExecutor.selfClass?.resolveMethodOrNull(
+    private fun installConvertVvicCoverImageToPngHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.downloadLivePhotoExecutor.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.downloadLivePhotoExecutor.encodeLivePhoto()
-        )?.intercept {
+        ).intercept {
             val downloadTask = args.firstOrNull {
                 packageInstance.absTask.selfClass?.isInstance(it) == true
             } ?: run {
@@ -162,7 +190,7 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                 return@intercept proceed()
             }
 
-            val vvicImagePathList = downloadTask.invokeMethodOrNull<List<String?>>(
+            val vvicImagePathList = downloadTask.invokeMethod<List<String?>>(
                 packageInstance.absTask.getTargetFilePaths()
             )?.filterNotNull()?.filter {
                 it.isNotBlank() && File(it).exists() &&
@@ -179,31 +207,40 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                 }
             }
             proceed()
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to convert vvic cover image to png", throwable)
             }
         }
     }
 
-    private fun installDisableVEAddLiveVideoWaterMarkHook(): YukiHookCreator.MemberHooker<*>.Handle? =
-        packageInstance.abTestServiceImpl.selfClass?.resolveMethodOrNull(
+    private fun installDisableVEAddLiveVideoWaterMarkHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.abTestServiceImpl.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.abTestServiceImpl.enableVEAddLiveVideoWaterMark()
-        )?.intercept {
+        ).intercept {
             if (verbose) {
                 YLog.debug("$TAG: disabling watermark for live video")
             }
             false
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to disable ve-add-live-video-water-mark", throwable)
             }
         }
+    }
 
-    private fun installConvertVvicImageToPngHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.downLoadExecutor.selfClass?.resolveMethodOrNull(
+    private fun installConvertVvicImageToPngHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.downLoadExecutor.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.downLoadExecutor.execute()
-        )?.intercept {
+        ).intercept {
             val downloadTask = args.firstOrNull {
                 packageInstance.absTask.selfClass?.isInstance(it) == true
             } ?: run {
@@ -211,13 +248,13 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                 return@intercept proceed()
             }
 
-            val imageFilePath = downloadTask.invokeMethodOrNull<List<String?>>(
+            val imageFilePath = downloadTask.invokeMethod<List<String?>>(
                 packageInstance.absTask.getTargetFilePaths()
             )?.filterNotNull()?.filter {
                 it.isNotBlank() && File(it).exists() &&
                     MimeTypeDetector.default.detect(it).getOrThrow().mimeType == "image/vvic"
             } ?: run {
-                YLog.error("$TAG: failed to get image file path when downloading image")
+                YLog.error("$TAG: image file path is null when downloading image")
                 return@intercept proceed()
             }
 
@@ -227,17 +264,21 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                 }
             }
             proceed()
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to convert vvic image to png", throwable)
             }
         }
     }
 
-    private fun installConvertSingleVvicImageToMp4Hook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.storyServiceImpl.selfClass?.resolveMethodOrNull(
+    private fun installConvertSingleVvicImageToMp4Hook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.storyServiceImpl.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.storyServiceImpl.convertImgToMp4()
-        )?.intercept {
+        ).intercept {
             val imagePath = args[2] as? String ?: run {
                 YLog.error("$TAG: ${args[2]?.javaClass?.name} is not String")
                 return@intercept proceed()
@@ -256,17 +297,21 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                 YLog.error("$TAG: failed to convert single vvic image to png in mp4 composer: $vvicImagePath")
             }
             proceed()
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to convert single vvic image to png in mp4 composer", throwable)
             }
         }
     }
 
-    private fun installConvertMultiVvicImagesToMp4Hook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.storyServiceImpl.selfClass?.resolveMethodOrNull(
+    private fun installConvertMultiVvicImagesToMp4Hook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.storyServiceImpl.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.storyServiceImpl.convertSingleLivePhotoToMp4UseMusicUrl()
-        )?.intercept {
+        ).intercept {
             @Suppress("UNCHECKED_CAST")
             val imagePathList = args[2] as? List<List<String?>> ?: run {
                 YLog.error("$TAG: image path list is null")
@@ -287,7 +332,7 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                 }
             }
             proceed()
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to convert multi vvic images to png in mp4 composer", throwable)
             }
@@ -319,7 +364,7 @@ object FeedMultiImageHooker : YukiBaseHooker() {
             return false
         }
 
-        val bitmap = packageInstance.heif.selfClass?.invokeStaticMethodOrNull(
+        val bitmap = packageInstance.heif.selfClass?.invokeStaticMethod(
             packageInstance.heif.toRgba(),
             /* vvicBytes = */
             imageBytes,
@@ -351,11 +396,11 @@ object FeedMultiImageHooker : YukiBaseHooker() {
             -1,
             /* fixVvicDecode = */
             true
-        )?.invokeMethodOrNull(
+        )?.invokeMethod(
             packageInstance.heifData.newBitmap(),
             null,
             Bitmap.Config.ARGB_8888
-        )?.invokeMethodOrNull<Bitmap>(
+        )?.invokeMethod<Bitmap>(
             packageInstance.closeableReference.get()
         )
         if (bitmap == null) {

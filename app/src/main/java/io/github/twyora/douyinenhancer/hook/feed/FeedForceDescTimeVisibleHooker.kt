@@ -7,7 +7,7 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 /**
  * This hook keeps description time visible in the feed.
@@ -25,13 +25,19 @@ object FeedForceDescTimeVisibleHooker : YukiBaseHooker() {
             return
         }
 
-        installForceDescTimeVisibleHook()
+        installForceDescTimeVisibleHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install force description time visible hook", throwable)
+        }
     }
 
-    private fun installForceDescTimeVisibleHook(): YukiHookCreator.MemberHooker<*>.Handle? =
-        packageInstance.feedBellowDescTimeComponentRegister.selfClass?.resolveMethodOrNull(
+    private fun installForceDescTimeVisibleHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.feedBellowDescTimeComponentRegister.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.feedBellowDescTimeComponentRegister.shouldBind()
-        )?.intercept {
+        ).intercept {
             val visible = proceed<Boolean>()
 
             if (visible != true) {
@@ -40,9 +46,10 @@ object FeedForceDescTimeVisibleHooker : YukiBaseHooker() {
             } else {
                 visible
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to force description time visibility", throwable)
             }
         }
+    }
 }

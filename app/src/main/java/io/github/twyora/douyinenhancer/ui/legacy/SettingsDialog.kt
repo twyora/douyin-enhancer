@@ -28,11 +28,11 @@ import io.github.twyora.douyinenhancer.config.provider.ModuleConfigProvider
 import io.github.twyora.douyinenhancer.constant.HookInfoFiles
 import io.github.twyora.douyinenhancer.constant.IKVStorages
 import io.github.twyora.douyinenhancer.constant.SignatureKeys
+import io.github.twyora.douyinenhancer.utils.Reflect.Field
+import io.github.twyora.douyinenhancer.utils.Reflect.setFieldQuietly
 import io.github.twyora.douyinenhancer.utils.android.toast
 import io.github.twyora.douyinenhancer.utils.crypto.sha256Hex
 import io.github.twyora.douyinenhancer.utils.crypto.verifySha256RsaSignature
-import io.github.twyora.douyinenhancer.utils.reflect.Field
-import io.github.twyora.douyinenhancer.utils.reflect.setFieldQuietly
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.net.URL

@@ -7,8 +7,8 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object ListenAwemeFilterHooker : YukiBaseHooker() {
@@ -25,13 +25,19 @@ object ListenAwemeFilterHooker : YukiBaseHooker() {
             YLog.info("$TAG: bypass listen aweme restriction is disabled, skipping hook")
             return
         }
-        installBypassListenAwemeFilterHook()
+        installBypassListenAwemeFilterHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install bypass listen aweme filter hook", throwable)
+        }
     }
 
-    private fun installBypassListenAwemeFilterHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.listenAwemeFilter.selfClass?.resolveMethodOrNull(
+    private fun installBypassListenAwemeFilterHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.listenAwemeFilter.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.listenAwemeFilter.accept()
-        )?.intercept {
+        ).intercept {
             val result = proceed<Boolean>()
             if (result == true) {
                 return@intercept result
@@ -46,7 +52,7 @@ object ListenAwemeFilterHooker : YukiBaseHooker() {
                 YLog.debug("$TAG: bypassing listen aweme filter for aweme id: $awemeId")
             }
             true
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to bypass aweme in filter", throwable)
             }

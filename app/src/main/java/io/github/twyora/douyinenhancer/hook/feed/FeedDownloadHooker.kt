@@ -8,13 +8,14 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.hook.HookTransaction
-import io.github.twyora.douyinenhancer.utils.reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.getStaticFieldOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.invokeMethodOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.invokeStaticMethodOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.setFieldQuietly
+import io.github.twyora.douyinenhancer.utils.HookTransaction
+import io.github.twyora.douyinenhancer.utils.Reflect.getField
+import io.github.twyora.douyinenhancer.utils.Reflect.getStaticField
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeStaticMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.setField
+import io.github.twyora.douyinenhancer.utils.Reflect.setFieldQuietly
 
 @HookOnMainProcess
 object FeedDownloadHooker : YukiBaseHooker() {
@@ -31,39 +32,44 @@ object FeedDownloadHooker : YukiBaseHooker() {
             YLog.info("$TAG: bypass feed download is disabled, skipping hook")
             return
         }
-        val transaction = HookTransaction(TAG)
 
-        transaction.add(::installForceActionStatusNormalHook.name) {
-            installForceActionStatusNormalHook()
+        HookTransaction.begin {
+            install {
+                installForceActionStatusNormalHook()
+            }
+            install {
+                installOverrideAwemeDownloadStatusHook()
+            }
+            install {
+                installOverridePrivacyVideoDownloadStatusHook()
+            }
+        }.onFailure { throwable ->
+            YLog.error("$TAG: failed to install feed download hooks", throwable)
         }
-        transaction.add(::installOverrideAwemeDownloadStatusHook.name) {
-            installOverrideAwemeDownloadStatusHook()
-        }
-        transaction.add(::installOverridePrivacyVideoDownloadStatusHook.name) {
-            installOverridePrivacyVideoDownloadStatusHook()
-        }
-
-        transaction.commit()
     }
 
-    private fun installForceActionStatusNormalHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.absPermissionChecker.selfClass?.resolveMethodOrNull(
+    private fun installForceActionStatusNormalHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.absPermissionChecker.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.absPermissionChecker.getActionCheckResult()
-        )?.intercept {
+        ).intercept {
             val actionCheckResult = proceed() ?: run {
                 YLog.warn(
                     "$TAG: action permission check result is null"
                 )
                 return@intercept null
             }
-            val actionStatus = actionCheckResult.getFieldOrNull(
+            val actionStatus = actionCheckResult.getField(
                 packageInstance.actionCheckResult.actionStatus()
             ) ?: run {
                 YLog.warn("$TAG: action status is null")
                 return@intercept actionCheckResult
             }
 
-            val normalStatus = packageInstance.actionStatus.selfClass?.getStaticFieldOrNull(
+            val normalStatus = packageInstance.actionStatus.selfClass?.getStaticField(
                 packageInstance.actionStatus.normal()
             )
 
@@ -71,30 +77,34 @@ object FeedDownloadHooker : YukiBaseHooker() {
                 if (verbose) {
                     YLog.debug("$TAG: forcing action status from $actionStatus to $normalStatus to allow download")
                 }
-                actionCheckResult.setFieldQuietly(
+                actionCheckResult.setField(
                     packageInstance.actionCheckResult.actionStatus(),
                     normalStatus
                 )
             }
             actionCheckResult
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to force feed download status to normal", throwable)
             }
         }
     }
 
-    private fun installOverrideAwemeDownloadStatusHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.galleryShareHelper.selfClass?.resolveMethodOrNull(
+    private fun installOverrideAwemeDownloadStatusHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.galleryShareHelper.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.galleryShareHelper.startDownload()
-        )?.intercept {
+        ).intercept {
             val aweme = args.firstOrNull {
                 packageInstance.aweme.selfClass?.isInstance(it) == true
             } ?: run {
                 YLog.error("$TAG: aweme not found in argument list")
                 return@intercept proceed()
             }
-            val downloadStatus = aweme.invokeMethodOrNull<Int>(
+            val downloadStatus = aweme.invokeMethod<Int>(
                 packageInstance.aweme.getDownloadStatus()
             )?.also {
                 if (verbose) {
@@ -106,25 +116,29 @@ object FeedDownloadHooker : YukiBaseHooker() {
                 if (verbose) {
                     YLog.debug("$TAG: resetting aweme download status from $downloadStatus to 0 to allow download")
                 }
-                aweme.getFieldOrNull(
+                aweme.getField(
                     packageInstance.aweme.status()
-                )?.setFieldQuietly(
+                )?.setField(
                     packageInstance.awemeStatus.downloadStatus(),
                     0
                 )
             }
             proceed()
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to reset aweme download status", throwable)
             }
         }
     }
 
-    private fun installOverridePrivacyVideoDownloadStatusHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.sharePrivacyVideoApi.selfClass?.resolveMethodOrNull(
+    private fun installOverridePrivacyVideoDownloadStatusHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.sharePrivacyVideoApi.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.sharePrivacyVideoApi.getDownloadStatus()
-        )?.intercept {
+        ).intercept {
             val itemId = args.firstNotNullOfOrNull {
                 it as? String
             }
@@ -146,14 +160,14 @@ object FeedDownloadHooker : YukiBaseHooker() {
                 return@intercept proceed()
             }
 
-            packageInstance.rxObservable.selfClass?.invokeStaticMethodOrNull(
+            packageInstance.rxObservable.selfClass?.invokeStaticMethod(
                 packageInstance.rxObservable.just(),
                 response
             ) ?: run {
-                YLog.error("$TAG: failed to warp the allowed-download response")
+                YLog.error("$TAG: wrapped allowed-download response is null")
                 return@intercept proceed()
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to bypass privacy video download status check", throwable)
             }

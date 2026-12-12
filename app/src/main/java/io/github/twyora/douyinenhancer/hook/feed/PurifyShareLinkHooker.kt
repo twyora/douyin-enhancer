@@ -7,8 +7,8 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.setFieldQuietly
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.setField
 
 /**
  * This hook purifies the copied feed share link.
@@ -26,13 +26,19 @@ object PurifyShareLinkHooker : YukiBaseHooker() {
             return
         }
 
-        installPurifyShareLinkHook()
+        installPurifyShareLinkHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install purify share link hook", throwable)
+        }
     }
 
-    private fun installPurifyShareLinkHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.shareLinkHelper.selfClass?.resolveMethodOrNull(
+    private fun installPurifyShareLinkHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.shareLinkHelper.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.shareLinkHelper.copyLink()
-        )?.intercept {
+        ).intercept {
             val config = args.firstOrNull {
                 packageInstance.shareLinkConfig.selfClass?.isInstance(it) == true
             } ?: run {
@@ -42,17 +48,17 @@ object PurifyShareLinkHooker : YukiBaseHooker() {
 
             YLog.info("$TAG: purifying share link")
             // Keep the copied text limited to the link itself.
-            config.setFieldQuietly(
+            config.setField(
                 packageInstance.shareLinkConfig.tips(),
                 "%s"
             )
-            config.setFieldQuietly(
+            config.setField(
                 packageInstance.shareLinkConfig.tail(),
                 ""
             )
 
             proceed()
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to purify share link", throwable)
             }

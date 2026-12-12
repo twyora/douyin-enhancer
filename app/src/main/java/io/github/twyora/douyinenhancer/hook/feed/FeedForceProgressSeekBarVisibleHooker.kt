@@ -8,7 +8,7 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 /**
  * This hook keeps the progress seek bar visible in the feed.
@@ -26,13 +26,19 @@ object FeedForceProgressSeekBarVisibleHooker : YukiBaseHooker() {
             return
         }
 
-        installForceProgressSeekBarVisibleHook()
+        installForceProgressSeekBarVisibleHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install force progress seek bar visible hook", throwable)
+        }
     }
 
-    private fun installForceProgressSeekBarVisibleHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.proSeekBarStateContextImpl.selfClass?.resolveMethodOrNull(
+    private fun installForceProgressSeekBarVisibleHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.proSeekBarStateContextImpl.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.proSeekBarStateContextImpl.setVisibility()
-        )?.intercept {
+        ).intercept {
             val visibilityIndex = args.indexOfFirst {
                 it is Int
             }.takeIf {
@@ -55,7 +61,7 @@ object FeedForceProgressSeekBarVisibleHooker : YukiBaseHooker() {
             } else {
                 proceed()
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to force progress seek bar visibility", throwable)
             }

@@ -1,13 +1,14 @@
 package io.github.twyora.douyinenhancer.hook.feed
 
 import com.highcapable.yukihookapi.extension.kavaref.intercept
+import com.highcapable.yukihookapi.hook.core.YukiHookCreator
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object FeedResumeHooker : YukiBaseHooker() {
@@ -25,9 +26,19 @@ object FeedResumeHooker : YukiBaseHooker() {
             return
         }
 
-        packageInstance.baseListFragmentPanel.selfClass?.resolveMethodOrNull(
+        installBlockResumePlaybackHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install block resume playback hook", throwable)
+        }
+    }
+
+    private fun installBlockResumePlaybackHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.baseListFragmentPanel.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.baseListFragmentPanel.canPlayOnVideoReady()
-        )?.intercept {
+        ).intercept {
             val playStatus = instance.getFieldOrNull(
                 packageInstance.baseListFragmentPanel.mPlayStateHelper()
             )?.getFieldOrNull<Int>(
@@ -41,7 +52,7 @@ object FeedResumeHooker : YukiBaseHooker() {
             }
 
             false
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to intercept resume of video playback on surface created", throwable)
             }

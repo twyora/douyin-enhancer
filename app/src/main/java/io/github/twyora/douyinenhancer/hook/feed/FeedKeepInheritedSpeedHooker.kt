@@ -7,7 +7,7 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 /**
  * This hooker functionality is part of #211,
@@ -29,14 +29,19 @@ object FeedKeepInheritedSpeedHooker : YukiBaseHooker() {
             return
         }
 
-        installForceSpeedInheritHook()
+        installForceSpeedInheritHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install keep inherited speed hook", throwable)
+        }
     }
 
-    private fun installForceSpeedInheritHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        // Why does ktlint convert block returns to expression bodies sometimes, but not always?
-        return packageInstance.compilationSpeedInheritComponent.selfClass?.resolveMethodOrNull(
+    private fun installForceSpeedInheritHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.compilationSpeedInheritComponent.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.compilationSpeedInheritComponent.needInheritSpeed()
-        )?.intercept {
+        ).intercept {
             val enabled = proceed<Boolean>()
 
             if (enabled != true) {
@@ -47,7 +52,7 @@ object FeedKeepInheritedSpeedHooker : YukiBaseHooker() {
             } else {
                 enabled
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to keep inherited playback speed across feed switch", throwable)
             }

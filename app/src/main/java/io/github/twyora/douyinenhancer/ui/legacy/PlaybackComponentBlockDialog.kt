@@ -16,8 +16,8 @@ import io.github.twyora.douyinenhancer.bridge.ModuleApp
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.config.gate.ConfigStateMode
 import io.github.twyora.douyinenhancer.config.kvstorage.FastKVStorage
-import io.github.twyora.douyinenhancer.utils.reflect.Field
-import io.github.twyora.douyinenhancer.utils.reflect.setFieldQuietly
+import io.github.twyora.douyinenhancer.utils.Reflect.Field
+import io.github.twyora.douyinenhancer.utils.Reflect.setFieldQuietly
 
 @Deprecated(
     "V1 config dialogs are no longer maintained in the host;" +

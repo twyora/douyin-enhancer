@@ -9,7 +9,7 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object DanmakuViewHooker : YukiBaseHooker() {
@@ -30,14 +30,22 @@ object DanmakuViewHooker : YukiBaseHooker() {
             YLog.info("$TAG: keep danmaku visible disabled, skipping hook")
             return
         }
-        installAssignDanmakuViewIdHook()
-        installBlockDanmakuContainerVisibilityChangeHook()
+        installAssignDanmakuViewIdHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install danmaku view id assignment hook", throwable)
+        }
+        installBlockDanmakuContainerVisibilityChangeHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install block danmaku container visibility change hook", throwable)
+        }
     }
 
-    private fun installAssignDanmakuViewIdHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.danmakuView.selfClass?.resolveMethodOrNull(
+    private fun installAssignDanmakuViewIdHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.danmakuView.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.danmakuView.onAttachedToWindow()
-        )?.intercept {
+        ).intercept {
             val result = proceed()
 
             val danmakuView = instanceOrNull<View>() ?: run {
@@ -58,17 +66,21 @@ object DanmakuViewHooker : YukiBaseHooker() {
                 danmakuViewIds.add(danmakuView.id)
             }
             result
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to assign danmaku view id", throwable)
             }
         }
     }
 
-    private fun installBlockDanmakuContainerVisibilityChangeHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.cleanModePresenter.selfClass?.resolveMethodOrNull(
+    private fun installBlockDanmakuContainerVisibilityChangeHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.cleanModePresenter.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.cleanModePresenter.manageViewVisibility()
-        )?.intercept {
+        ).intercept {
             val managedView = args.firstNotNullOfOrNull {
                 it as? View
             } ?: run {
@@ -88,7 +100,7 @@ object DanmakuViewHooker : YukiBaseHooker() {
                     " a danmaku view container; will intercept to block visibility state change"
             )
             null
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to block danmaku container visibility change", throwable)
             }

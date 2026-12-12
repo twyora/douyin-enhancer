@@ -1,13 +1,14 @@
 package io.github.twyora.douyinenhancer.hook.feed
 
 import com.highcapable.yukihookapi.extension.kavaref.intercept
+import com.highcapable.yukihookapi.hook.core.YukiHookCreator
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.reflect.invokeMethodOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object FeedVideoHooker : YukiBaseHooker() {
@@ -25,9 +26,19 @@ object FeedVideoHooker : YukiBaseHooker() {
             return
         }
 
-        packageInstance.miscDownloadAddrUtil.selfClass?.resolveMethodOrNull(
+        installOverrideDownloadAddrWithPlayAddrHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install override download addr with play addr hook", throwable)
+        }
+    }
+
+    private fun installOverrideDownloadAddrWithPlayAddrHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.miscDownloadAddrUtil.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.miscDownloadAddrUtil.getSuffixSceneDownloadAddr()
-        )?.intercept {
+        ).intercept {
             val aweme = args.firstOrNull {
                 packageInstance.aweme.selfClass?.isInstance(it) == true
             } ?: run {
@@ -35,16 +46,16 @@ object FeedVideoHooker : YukiBaseHooker() {
                 return@intercept proceed()
             }
 
-            aweme.invokeMethodOrNull(
+            aweme.invokeMethod(
                 packageInstance.aweme.getVideo()
-            )?.invokeMethodOrNull(
+            )?.invokeMethod(
                 packageInstance.video.getPlayAddr()
             )?.also {
                 if (verbose) {
                     YLog.debug("$TAG: play addr present, override result with play addr")
                 }
             } ?: proceed()
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to override download addr with play addr", throwable)
             }

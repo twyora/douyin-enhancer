@@ -7,7 +7,7 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 /**
  * NOTE: This hook is intended to trigger when aweme becomes invalid,
@@ -27,15 +27,19 @@ object AwemeRetentionHooker : YukiBaseHooker() {
             return
         }
 
-        installBlockAwemeReviseHook()
+        installBlockAwemeReviseHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install block aweme revise hook", throwable)
+        }
     }
 
-    private fun installBlockAwemeReviseHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        // Prevents ktlint from collapsing this function into an expression;
-        //  hold this rewrite until I figure out ktlint’s behavior
-        return packageInstance.combineReviseStrategyFactory.selfClass?.resolveMethodOrNull(
+    private fun installBlockAwemeReviseHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.combineReviseStrategyFactory.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.combineReviseStrategyFactory.getStrategy()
-        )?.intercept {
+        ).intercept {
             val action = args.last {
                 it is Int
             } as Int
@@ -47,7 +51,7 @@ object AwemeRetentionHooker : YukiBaseHooker() {
             } else {
                 proceed()
             }
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to intercept aweme revise strategy", throwable)
             }

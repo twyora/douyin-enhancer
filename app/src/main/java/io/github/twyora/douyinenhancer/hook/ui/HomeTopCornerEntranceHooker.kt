@@ -7,9 +7,9 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.setStaticFieldQuietly
+import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.setStaticField
 
 @HookOnMainProcess
 object HomeTopCornerEntranceHooker : YukiBaseHooker() {
@@ -62,19 +62,27 @@ object HomeTopCornerEntranceHooker : YukiBaseHooker() {
         if (!ConfigManager.hideHomeTopCornerEntrance.rightMainSwitch.value) {
             YLog.info("$TAG: right corner entrance hide is disabled, skipping hook")
         } else {
-            installRightCornerEntranceHook()
+            installRightCornerEntranceHook().onFailure { throwable ->
+                YLog.error("$TAG: failed to install right-corner entrance hook", throwable)
+            }
         }
         if (!ConfigManager.hideHomeTopCornerEntrance.leftMainSwitch.value) {
             YLog.info("$TAG: left corner entrance hide is disabled, skipping hook")
         } else {
-            installLeftCornerEntranceHook()
+            installLeftCornerEntranceHook().onFailure { throwable ->
+                YLog.error("$TAG: failed to install left-corner entrance hook", throwable)
+            }
         }
     }
 
-    private fun installRightCornerEntranceHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.topCornerEntranceDataSource.selfClass?.resolveMethodOrNull(
+    private fun installRightCornerEntranceHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.topCornerEntranceDataSource.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.topCornerEntranceDataSource.getRightEntranceList()
-        )?.intercept {
+        ).intercept {
             val rightEntrances = proceed<MutableList<Any>>() ?: run {
                 YLog.error("$TAG: failed to get right-corner entrance list")
                 return@intercept null
@@ -90,17 +98,21 @@ object HomeTopCornerEntranceHooker : YukiBaseHooker() {
             }
 
             rightEntrances
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to hook right-corner entrance list", throwable)
             }
         }
     }
 
-    private fun installLeftCornerEntranceHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.topCornerEntranceDataSource.selfClass?.resolveMethodOrNull(
+    private fun installLeftCornerEntranceHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.topCornerEntranceDataSource.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.topCornerEntranceDataSource.getLeftEntranceList()
-        )?.intercept {
+        ).intercept {
             // The original method may return SingletonList, which is unmodifiable
             val leftEntrances = proceed<List<Any>>()?.toMutableList() ?: run {
                 YLog.error("$TAG: failed to get left-corner entrance list")
@@ -116,14 +128,14 @@ object HomeTopCornerEntranceHooker : YukiBaseHooker() {
                 YLog.warn("$TAG: no blocked left-corner entrances")
             } else {
                 // Host caches the list after `proceed`, and replaces it with the modified one
-                packageInstance.topCornerEntranceDataSource.selfClass?.setStaticFieldQuietly(
+                packageInstance.topCornerEntranceDataSource.selfClass?.setStaticField(
                     packageInstance.topCornerEntranceDataSource.leftEntranceList(),
                     leftEntrances
                 )
             }
 
             leftEntrances
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to hook left-corner entrance list", throwable)
             }

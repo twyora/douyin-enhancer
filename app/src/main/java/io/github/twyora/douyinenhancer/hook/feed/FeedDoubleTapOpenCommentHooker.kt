@@ -2,15 +2,16 @@ package io.github.twyora.douyinenhancer.hook.feed
 
 import com.highcapable.kavaref.extension.createInstance
 import com.highcapable.yukihookapi.extension.kavaref.intercept
+import com.highcapable.yukihookapi.hook.core.YukiHookCreator
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
 import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.invokeMethodOnlyQuietly
-import io.github.twyora.douyinenhancer.utils.reflect.invokeMethodOrNull
-import io.github.twyora.douyinenhancer.utils.reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOnly
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object FeedDoubleTapOpenCommentHooker : YukiBaseHooker() {
@@ -28,15 +29,25 @@ object FeedDoubleTapOpenCommentHooker : YukiBaseHooker() {
             return
         }
 
-        packageInstance.baseListFragmentPanel.selfClass?.resolveMethodOrNull(
+        installOpenCommentPanelOnDoubleClickHook().onFailure { throwable ->
+            YLog.error("$TAG: failed to install open comment panel on double click hook", throwable)
+        }
+    }
+
+    private fun installOpenCommentPanelOnDoubleClickHook(): Result<YukiHookCreator.MemberHooker<*>.Handle> = runCatching {
+        requireNotNull(
+            packageInstance.baseListFragmentPanel.selfClass
+        ) {
+            "selfClass is null"
+        }.resolveMethod(
             packageInstance.baseListFragmentPanel.handleDoubleClick()
-        )?.intercept {
+        ).intercept {
             val result = proceed()
 
-            val aweme = instance.invokeMethodOrNull(
+            val aweme = instance.invokeMethod(
                 packageInstance.baseListFragmentPanel.getCurrentAweme()
             ) ?: run {
-                YLog.error("$TAG: unable to get current aweme")
+                YLog.error("$TAG: current aweme is null")
                 return@intercept result
             }
 
@@ -48,7 +59,7 @@ object FeedDoubleTapOpenCommentHooker : YukiBaseHooker() {
                 return@intercept result
             }
 
-            instance.invokeMethodOnlyQuietly(
+            instance.invokeMethodOnly(
                 packageInstance.baseListFragmentPanel.handleVideoEvent(),
                 openCommentPanelEvent
             ).also {
@@ -61,7 +72,7 @@ object FeedDoubleTapOpenCommentHooker : YukiBaseHooker() {
             }
 
             result
-        }?.apply {
+        }.apply {
             onCallbackFailure { _, throwable ->
                 YLog.error("$TAG: failed to dispatch open-comment-panel event for current aweme", throwable)
             }
