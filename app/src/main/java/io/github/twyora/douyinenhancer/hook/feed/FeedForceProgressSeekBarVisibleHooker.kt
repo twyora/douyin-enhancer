@@ -8,7 +8,7 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 /**
  * This hook keeps the progress seek bar visible in the feed.
@@ -30,7 +30,7 @@ object FeedForceProgressSeekBarVisibleHooker : YukiBaseHooker() {
     }
 
     private fun installForceProgressSeekBarVisibleHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.proSeekBarStateContextImpl.selfClass?.resolveMethodOrNull(
+        return packageInstance.proSeekBarStateContextImpl.selfClass?.resolveMethod(
             packageInstance.proSeekBarStateContextImpl.setVisibility()
         )?.intercept {
             val visibilityIndex = args.indexOfFirst {

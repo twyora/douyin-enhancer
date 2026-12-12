@@ -8,9 +8,9 @@ import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOnlyQuietly
-import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOnly
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object FeedDoubleTapOpenCommentHooker : YukiBaseHooker() {
@@ -28,15 +28,15 @@ object FeedDoubleTapOpenCommentHooker : YukiBaseHooker() {
             return
         }
 
-        packageInstance.baseListFragmentPanel.selfClass?.resolveMethodOrNull(
+        packageInstance.baseListFragmentPanel.selfClass?.resolveMethod(
             packageInstance.baseListFragmentPanel.handleDoubleClick()
         )?.intercept {
             val result = proceed()
 
-            val aweme = instance.invokeMethodOrNull(
+            val aweme = instance.invokeMethod(
                 packageInstance.baseListFragmentPanel.getCurrentAweme()
             ) ?: run {
-                YLog.error("$TAG: unable to get current aweme")
+                YLog.error("$TAG: current aweme is null")
                 return@intercept result
             }
 
@@ -48,7 +48,7 @@ object FeedDoubleTapOpenCommentHooker : YukiBaseHooker() {
                 return@intercept result
             }
 
-            instance.invokeMethodOnlyQuietly(
+            instance.invokeMethodOnly(
                 packageInstance.baseListFragmentPanel.handleVideoEvent(),
                 openCommentPanelEvent
             ).also {

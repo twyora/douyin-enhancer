@@ -8,7 +8,7 @@ import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object ListenAwemeFilterHooker : YukiBaseHooker() {
@@ -29,7 +29,7 @@ object ListenAwemeFilterHooker : YukiBaseHooker() {
     }
 
     private fun installBypassListenAwemeFilterHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.listenAwemeFilter.selfClass?.resolveMethodOrNull(
+        return packageInstance.listenAwemeFilter.selfClass?.resolveMethod(
             packageInstance.listenAwemeFilter.accept()
         )?.intercept {
             val result = proceed<Boolean>()

@@ -7,7 +7,7 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 /**
  * This hooker functionality is part of #211,
@@ -34,7 +34,7 @@ object FeedKeepInheritedSpeedHooker : YukiBaseHooker() {
 
     private fun installForceSpeedInheritHook(): YukiHookCreator.MemberHooker<*>.Handle? {
         // Why does ktlint convert block returns to expression bodies sometimes, but not always?
-        return packageInstance.compilationSpeedInheritComponent.selfClass?.resolveMethodOrNull(
+        return packageInstance.compilationSpeedInheritComponent.selfClass?.resolveMethod(
             packageInstance.compilationSpeedInheritComponent.needInheritSpeed()
         )?.intercept {
             val enabled = proceed<Boolean>()

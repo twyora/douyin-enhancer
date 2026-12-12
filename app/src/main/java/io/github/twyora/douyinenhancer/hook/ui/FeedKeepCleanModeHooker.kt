@@ -7,8 +7,8 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.getField
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object FeedKeepCleanModeHooker : YukiBaseHooker() {
@@ -29,7 +29,7 @@ object FeedKeepCleanModeHooker : YukiBaseHooker() {
 
     private fun installDismissWindowHook(): YukiHookCreator.MemberHooker<*>.Handle? {
         // Why does ktlint convert block returns to expression bodies sometimes, but not always?
-        return packageInstance.pinchViewModel.selfClass?.resolveMethodOrNull(
+        return packageInstance.pinchViewModel.selfClass?.resolveMethod(
             packageInstance.pinchViewModel.dismissWindow()
         )?.intercept {
             // NOTE: null: state-reset signal
@@ -54,7 +54,7 @@ object FeedKeepCleanModeHooker : YukiBaseHooker() {
     }
 
     private fun installDismissWindowEventHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.pinchViewModel.selfClass?.resolveMethodOrNull(
+        return packageInstance.pinchViewModel.selfClass?.resolveMethod(
             packageInstance.pinchViewModel.setDismissWindowEvent()
         )?.intercept {
             val event = args.firstOrNull {
@@ -64,16 +64,16 @@ object FeedKeepCleanModeHooker : YukiBaseHooker() {
                 return@intercept proceed()
             }
 
-            val dismissWithSurface = event.getFieldOrNull<Boolean>(
+            val dismissWithSurface = event.getField<Boolean>(
                 packageInstance.dismissWindowEvent.dismissWithSurface()
             ) ?: run {
-                YLog.error("$TAG: dismissWithSurface field not found in event")
+                YLog.error("$TAG: dismissWithSurface field is null in event")
                 return@intercept proceed()
             }
-            val enterMethod = event.getFieldOrNull<String>(
+            val enterMethod = event.getField<String>(
                 packageInstance.dismissWindowEvent.enterMethod()
             ) ?: run {
-                YLog.error("$TAG: enterMethod field not found in event")
+                YLog.error("$TAG: enterMethod field is null in event")
                 return@intercept proceed()
             }
 

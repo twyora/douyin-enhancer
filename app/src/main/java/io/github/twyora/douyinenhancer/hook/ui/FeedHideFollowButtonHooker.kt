@@ -7,7 +7,7 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 import io.github.twyora.douyinenhancer.utils.hook.HookTransaction
 
 @HookOnMainProcess
@@ -38,7 +38,7 @@ object FeedHideFollowButtonHooker : YukiBaseHooker() {
     }
 
     private fun installHideFollowButtonHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.feedAvatarPresenter.selfClass?.resolveMethodOrNull(
+        return packageInstance.feedAvatarPresenter.selfClass?.resolveMethod(
             packageInstance.feedAvatarPresenter.updateFollowView()
         )?.intercept {
             val followStatusIndex = args.indexOfFirst {
@@ -73,7 +73,7 @@ object FeedHideFollowButtonHooker : YukiBaseHooker() {
 
     private fun installBlockFollowHook(): YukiHookCreator.MemberHooker<*>.Handle? {
         // Fix #242: Tapping the hidden follow area still triggers follow.
-        return packageInstance.feedAvatarPresenter.selfClass?.resolveMethodOrNull(
+        return packageInstance.feedAvatarPresenter.selfClass?.resolveMethod(
             packageInstance.feedAvatarPresenter.performFollow()
         )?.intercept {
             if (verbose) {

@@ -8,8 +8,8 @@ import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.setStaticFieldQuietly
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.setStaticField
 
 @HookOnMainProcess
 object HomeTopCornerEntranceHooker : YukiBaseHooker() {
@@ -72,7 +72,7 @@ object HomeTopCornerEntranceHooker : YukiBaseHooker() {
     }
 
     private fun installRightCornerEntranceHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.topCornerEntranceDataSource.selfClass?.resolveMethodOrNull(
+        return packageInstance.topCornerEntranceDataSource.selfClass?.resolveMethod(
             packageInstance.topCornerEntranceDataSource.getRightEntranceList()
         )?.intercept {
             val rightEntrances = proceed<MutableList<Any>>() ?: run {
@@ -98,7 +98,7 @@ object HomeTopCornerEntranceHooker : YukiBaseHooker() {
     }
 
     private fun installLeftCornerEntranceHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.topCornerEntranceDataSource.selfClass?.resolveMethodOrNull(
+        return packageInstance.topCornerEntranceDataSource.selfClass?.resolveMethod(
             packageInstance.topCornerEntranceDataSource.getLeftEntranceList()
         )?.intercept {
             // The original method may return SingletonList, which is unmodifiable
@@ -116,7 +116,7 @@ object HomeTopCornerEntranceHooker : YukiBaseHooker() {
                 YLog.warn("$TAG: no blocked left-corner entrances")
             } else {
                 // Host caches the list after `proceed`, and replaces it with the modified one
-                packageInstance.topCornerEntranceDataSource.selfClass?.setStaticFieldQuietly(
+                packageInstance.topCornerEntranceDataSource.selfClass?.setStaticField(
                     packageInstance.topCornerEntranceDataSource.leftEntranceList(),
                     leftEntrances
                 )

@@ -8,7 +8,7 @@ import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
 import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object RecommendedFeedHooker : YukiBaseHooker() {
@@ -66,7 +66,7 @@ object RecommendedFeedHooker : YukiBaseHooker() {
         } // end unvalidated filter condition
 
         // begin unvalidated filter condition
-        packageInstance.feedResponseHandler.selfClass?.resolveMethodOrNull(
+        packageInstance.feedResponseHandler.selfClass?.resolveMethod(
             packageInstance.feedResponseHandler.processAwemeList()
         )?.intercept {
             val awemeList = args.firstNotNullOfOrNull {

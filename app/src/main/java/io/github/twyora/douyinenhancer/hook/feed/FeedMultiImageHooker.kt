@@ -8,11 +8,12 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.getField
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethod
 import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.invokeStaticMethodOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.setFieldQuietly
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeStaticMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.setField
 import io.github.twyora.douyinenhancer.utils.file.MimeTypeDetector
 import java.io.File
 import java.io.FileInputStream
@@ -49,16 +50,16 @@ object FeedMultiImageHooker : YukiBaseHooker() {
     }
 
     private fun installInjectPlayUrlIntoImageDownloadHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.downloadAction.selfClass?.resolveMethodOrNull(
+        return packageInstance.downloadAction.selfClass?.resolveMethod(
             packageInstance.downloadAction.startDownload()
         )?.intercept {
-            val aweme = instance.getFieldOrNull(
+            val aweme = instance.getField(
                 packageInstance.downloadAction.aweme()
             ) ?: run {
-                YLog.error("$TAG: aweme not found in download action")
+                YLog.error("$TAG: aweme is null in download action")
                 return@intercept proceed()
             }
-            if (aweme.invokeMethodOrNull<Boolean>(
+            if (aweme.invokeMethod<Boolean>(
                     packageInstance.aweme.isMultiImage()
                 ) == false
             ) {
@@ -75,7 +76,7 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                 seenAwemeIds.add(it)
             }
 
-            val awemeImages = aweme.getFieldOrNull<List<*>>(
+            val awemeImages = aweme.getField<List<*>>(
                 packageInstance.aweme.images()
             ).takeIf {
                 !it.isNullOrEmpty()
@@ -90,27 +91,27 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                 }
 
                 // use the play URL as the image download URL
-                imageStruct.getFieldOrNull<List<*>>(
+                imageStruct.getField<List<*>>(
                     packageInstance.imageUrlStruct.urlList()
                 ).takeIf {
                     !it.isNullOrEmpty()
                 }?.let {
-                    imageStruct.setFieldQuietly(
+                    imageStruct.setField(
                         packageInstance.imageUrlStruct.downloadUrlList(),
                         it
                     )
                 } ?: run {
-                    YLog.warn("$TAG: image has no play URL, skipping watermark-free injection")
+                    YLog.warn("$TAG: image has no play URL")
                 }
 
                 // also replace the video's download URL when the post has a video
-                imageStruct.getFieldOrNull(
+                imageStruct.getField(
                     packageInstance.imageUrlStruct.video()
                 )?.let { video ->
-                    video.invokeMethodOrNull(
+                    video.invokeMethod(
                         packageInstance.video.getPlayAddr()
                     )?.let { playAddr ->
-                        video.setFieldQuietly(
+                        video.setField(
                             packageInstance.video.downloadAddr(),
                             playAddr
                         )
@@ -118,11 +119,11 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                             YLog.debug("$TAG: play URL used as video download address")
                         }
                     }?.also {
-                        video.setFieldQuietly(
+                        video.setField(
                             packageInstance.video.hasWaterMark(),
                             false
                         )
-                        video.setFieldQuietly(
+                        video.setField(
                             packageInstance.video.hasSuffixWaterMark(),
                             false
                         )
@@ -137,8 +138,10 @@ object FeedMultiImageHooker : YukiBaseHooker() {
         }
     }
 
-    private fun installDisableSaveImageToVideoLocalWaterMaskHook(): YukiHookCreator.MemberHooker<*>.Handle? =
-        packageInstance.abTestServiceImpl.selfClass?.resolveMethodOrNull(
+    private fun installDisableSaveImageToVideoLocalWaterMaskHook(): YukiHookCreator.MemberHooker<*>.Handle? {
+        // Prevents ktlint from collapsing this function into an expression;
+        //  hold this rewrite until I figure out ktlint’s behavior
+        return packageInstance.abTestServiceImpl.selfClass?.resolveMethod(
             packageInstance.abTestServiceImpl.enableSaveImageToVideoLocalWaterMask()
         )?.intercept {
             if (verbose) {
@@ -150,9 +153,10 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                 YLog.error("$TAG: failed to disable save-image-to-video local watermark", throwable)
             }
         }
+    }
 
     private fun installConvertVvicCoverImageToPngHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.downloadLivePhotoExecutor.selfClass?.resolveMethodOrNull(
+        return packageInstance.downloadLivePhotoExecutor.selfClass?.resolveMethod(
             packageInstance.downloadLivePhotoExecutor.encodeLivePhoto()
         )?.intercept {
             val downloadTask = args.firstOrNull {
@@ -162,7 +166,7 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                 return@intercept proceed()
             }
 
-            val vvicImagePathList = downloadTask.invokeMethodOrNull<List<String?>>(
+            val vvicImagePathList = downloadTask.invokeMethod<List<String?>>(
                 packageInstance.absTask.getTargetFilePaths()
             )?.filterNotNull()?.filter {
                 it.isNotBlank() && File(it).exists() &&
@@ -186,8 +190,10 @@ object FeedMultiImageHooker : YukiBaseHooker() {
         }
     }
 
-    private fun installDisableVEAddLiveVideoWaterMarkHook(): YukiHookCreator.MemberHooker<*>.Handle? =
-        packageInstance.abTestServiceImpl.selfClass?.resolveMethodOrNull(
+    private fun installDisableVEAddLiveVideoWaterMarkHook(): YukiHookCreator.MemberHooker<*>.Handle? {
+        // Prevents ktlint from collapsing this function into an expression;
+        //  hold this rewrite until I figure out ktlint’s behavior
+        return packageInstance.abTestServiceImpl.selfClass?.resolveMethod(
             packageInstance.abTestServiceImpl.enableVEAddLiveVideoWaterMark()
         )?.intercept {
             if (verbose) {
@@ -199,9 +205,10 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                 YLog.error("$TAG: failed to disable ve-add-live-video-water-mark", throwable)
             }
         }
+    }
 
     private fun installConvertVvicImageToPngHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.downLoadExecutor.selfClass?.resolveMethodOrNull(
+        return packageInstance.downLoadExecutor.selfClass?.resolveMethod(
             packageInstance.downLoadExecutor.execute()
         )?.intercept {
             val downloadTask = args.firstOrNull {
@@ -211,13 +218,13 @@ object FeedMultiImageHooker : YukiBaseHooker() {
                 return@intercept proceed()
             }
 
-            val imageFilePath = downloadTask.invokeMethodOrNull<List<String?>>(
+            val imageFilePath = downloadTask.invokeMethod<List<String?>>(
                 packageInstance.absTask.getTargetFilePaths()
             )?.filterNotNull()?.filter {
                 it.isNotBlank() && File(it).exists() &&
                     MimeTypeDetector.default.detect(it).getOrThrow().mimeType == "image/vvic"
             } ?: run {
-                YLog.error("$TAG: failed to get image file path when downloading image")
+                YLog.error("$TAG: image file path is null when downloading image")
                 return@intercept proceed()
             }
 
@@ -235,7 +242,7 @@ object FeedMultiImageHooker : YukiBaseHooker() {
     }
 
     private fun installConvertSingleVvicImageToMp4Hook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.storyServiceImpl.selfClass?.resolveMethodOrNull(
+        return packageInstance.storyServiceImpl.selfClass?.resolveMethod(
             packageInstance.storyServiceImpl.convertImgToMp4()
         )?.intercept {
             val imagePath = args[2] as? String ?: run {
@@ -264,7 +271,7 @@ object FeedMultiImageHooker : YukiBaseHooker() {
     }
 
     private fun installConvertMultiVvicImagesToMp4Hook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.storyServiceImpl.selfClass?.resolveMethodOrNull(
+        return packageInstance.storyServiceImpl.selfClass?.resolveMethod(
             packageInstance.storyServiceImpl.convertSingleLivePhotoToMp4UseMusicUrl()
         )?.intercept {
             @Suppress("UNCHECKED_CAST")
@@ -319,7 +326,7 @@ object FeedMultiImageHooker : YukiBaseHooker() {
             return false
         }
 
-        val bitmap = packageInstance.heif.selfClass?.invokeStaticMethodOrNull(
+        val bitmap = packageInstance.heif.selfClass?.invokeStaticMethod(
             packageInstance.heif.toRgba(),
             /* vvicBytes = */
             imageBytes,
@@ -351,11 +358,11 @@ object FeedMultiImageHooker : YukiBaseHooker() {
             -1,
             /* fixVvicDecode = */
             true
-        )?.invokeMethodOrNull(
+        )?.invokeMethod(
             packageInstance.heifData.newBitmap(),
             null,
             Bitmap.Config.ARGB_8888
-        )?.invokeMethodOrNull<Bitmap>(
+        )?.invokeMethod<Bitmap>(
             packageInstance.closeableReference.get()
         )
         if (bitmap == null) {

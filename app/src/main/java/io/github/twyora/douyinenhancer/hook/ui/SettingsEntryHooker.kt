@@ -17,9 +17,9 @@ import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.ui.legacy.LegacyConfigDeprecationDialog
-import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.getField
 import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOnlyQuietly
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object SettingsEntryHooker : YukiBaseHooker() {
@@ -37,7 +37,7 @@ object SettingsEntryHooker : YukiBaseHooker() {
     }
 
     private fun installModuleSettingsEntryHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.douYinSettingNewVersionActivity.selfClass?.resolveMethodOrNull(
+        return packageInstance.douYinSettingNewVersionActivity.selfClass?.resolveMethod(
             packageInstance.douYinSettingNewVersionActivity.onResume()
         )?.intercept {
             val result = proceed()
@@ -47,10 +47,10 @@ object SettingsEntryHooker : YukiBaseHooker() {
                 return@intercept result
             }
 
-            val settingsScrollView = instance.getFieldOrNull<ViewGroup?>(
+            val settingsScrollView = instance.getField<ViewGroup?>(
                 packageInstance.douYinSettingNewVersionActivity.settingsScrollView()
             ) ?: run {
-                YLog.error("$TAG: settings scroll view field not found")
+                YLog.error("$TAG: settings scroll view field is null")
                 return@intercept result
             }
 
@@ -132,7 +132,7 @@ object SettingsEntryHooker : YukiBaseHooker() {
     }
 
     private fun installAboutAwemeLongClickOpenSettingsHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.douYinSettingNewVersionActivity.selfClass?.resolveMethodOrNull(
+        return packageInstance.douYinSettingNewVersionActivity.selfClass?.resolveMethod(
             packageInstance.douYinSettingNewVersionActivity.onResume()
         )?.intercept {
             val result = proceed()
@@ -142,10 +142,10 @@ object SettingsEntryHooker : YukiBaseHooker() {
                 return@intercept result
             }
 
-            val settingsScrollView = activity.getFieldOrNull<ViewGroup>(
+            val settingsScrollView = activity.getField<ViewGroup>(
                 packageInstance.douYinSettingNewVersionActivity.settingsScrollView()
             ) ?: run {
-                YLog.error("$TAG: settings scroll view field not found")
+                YLog.error("$TAG: settings scroll view field is null")
                 return@intercept result
             }
 

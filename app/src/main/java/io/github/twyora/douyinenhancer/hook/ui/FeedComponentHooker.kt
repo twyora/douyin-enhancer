@@ -8,7 +8,7 @@ import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
 import io.github.twyora.douyinenhancer.utils.Reflect.getStaticFieldOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object FeedComponentHooker : YukiBaseHooker() {
@@ -92,8 +92,10 @@ object FeedComponentHooker : YukiBaseHooker() {
         installPlaybackComponentBlockHook()
     }
 
-    private fun installPlaybackComponentBlockHook(): YukiHookCreator.MemberHooker<*>.Handle? =
-        packageInstance.fluxComponentDataAction.selfClass?.resolveMethodOrNull(
+    private fun installPlaybackComponentBlockHook(): YukiHookCreator.MemberHooker<*>.Handle? {
+        // Prevents ktlint from collapsing this function into an expression;
+        //  hold this rewrite until I figure out ktlint’s behavior
+        return packageInstance.fluxComponentDataAction.selfClass?.resolveMethod(
             packageInstance.fluxComponentDataAction.getSet()
         )?.intercept {
             proceed<MutableSet<*>>()?.apply {
@@ -104,4 +106,5 @@ object FeedComponentHooker : YukiBaseHooker() {
                 YLog.error("$TAG: failed to block playback components", throwable)
             }
         }
+    }
 }

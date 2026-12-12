@@ -8,11 +8,12 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.getStaticFieldOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.invokeStaticMethodOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.getField
+import io.github.twyora.douyinenhancer.utils.Reflect.getStaticField
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeStaticMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.setField
 import io.github.twyora.douyinenhancer.utils.Reflect.setFieldQuietly
 import io.github.twyora.douyinenhancer.utils.hook.HookTransaction
 
@@ -47,7 +48,7 @@ object FeedDownloadHooker : YukiBaseHooker() {
     }
 
     private fun installForceActionStatusNormalHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.absPermissionChecker.selfClass?.resolveMethodOrNull(
+        return packageInstance.absPermissionChecker.selfClass?.resolveMethod(
             packageInstance.absPermissionChecker.getActionCheckResult()
         )?.intercept {
             val actionCheckResult = proceed() ?: run {
@@ -56,14 +57,14 @@ object FeedDownloadHooker : YukiBaseHooker() {
                 )
                 return@intercept null
             }
-            val actionStatus = actionCheckResult.getFieldOrNull(
+            val actionStatus = actionCheckResult.getField(
                 packageInstance.actionCheckResult.actionStatus()
             ) ?: run {
                 YLog.warn("$TAG: action status is null")
                 return@intercept actionCheckResult
             }
 
-            val normalStatus = packageInstance.actionStatus.selfClass?.getStaticFieldOrNull(
+            val normalStatus = packageInstance.actionStatus.selfClass?.getStaticField(
                 packageInstance.actionStatus.normal()
             )
 
@@ -71,7 +72,7 @@ object FeedDownloadHooker : YukiBaseHooker() {
                 if (verbose) {
                     YLog.debug("$TAG: forcing action status from $actionStatus to $normalStatus to allow download")
                 }
-                actionCheckResult.setFieldQuietly(
+                actionCheckResult.setField(
                     packageInstance.actionCheckResult.actionStatus(),
                     normalStatus
                 )
@@ -85,7 +86,7 @@ object FeedDownloadHooker : YukiBaseHooker() {
     }
 
     private fun installOverrideAwemeDownloadStatusHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.galleryShareHelper.selfClass?.resolveMethodOrNull(
+        return packageInstance.galleryShareHelper.selfClass?.resolveMethod(
             packageInstance.galleryShareHelper.startDownload()
         )?.intercept {
             val aweme = args.firstOrNull {
@@ -94,7 +95,7 @@ object FeedDownloadHooker : YukiBaseHooker() {
                 YLog.error("$TAG: aweme not found in argument list")
                 return@intercept proceed()
             }
-            val downloadStatus = aweme.invokeMethodOrNull<Int>(
+            val downloadStatus = aweme.invokeMethod<Int>(
                 packageInstance.aweme.getDownloadStatus()
             )?.also {
                 if (verbose) {
@@ -106,9 +107,9 @@ object FeedDownloadHooker : YukiBaseHooker() {
                 if (verbose) {
                     YLog.debug("$TAG: resetting aweme download status from $downloadStatus to 0 to allow download")
                 }
-                aweme.getFieldOrNull(
+                aweme.getField(
                     packageInstance.aweme.status()
-                )?.setFieldQuietly(
+                )?.setField(
                     packageInstance.awemeStatus.downloadStatus(),
                     0
                 )
@@ -122,7 +123,7 @@ object FeedDownloadHooker : YukiBaseHooker() {
     }
 
     private fun installOverridePrivacyVideoDownloadStatusHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.sharePrivacyVideoApi.selfClass?.resolveMethodOrNull(
+        return packageInstance.sharePrivacyVideoApi.selfClass?.resolveMethod(
             packageInstance.sharePrivacyVideoApi.getDownloadStatus()
         )?.intercept {
             val itemId = args.firstNotNullOfOrNull {
@@ -146,11 +147,11 @@ object FeedDownloadHooker : YukiBaseHooker() {
                 return@intercept proceed()
             }
 
-            packageInstance.rxObservable.selfClass?.invokeStaticMethodOrNull(
+            packageInstance.rxObservable.selfClass?.invokeStaticMethod(
                 packageInstance.rxObservable.just(),
                 response
             ) ?: run {
-                YLog.error("$TAG: failed to warp the allowed-download response")
+                YLog.error("$TAG: wrapped allowed-download response is null")
                 return@intercept proceed()
             }
         }?.apply {

@@ -10,12 +10,12 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOnlyQuietly
-import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.invokeStaticMethodOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.setFieldQuietly
+import io.github.twyora.douyinenhancer.utils.Reflect.getField
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOnly
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeStaticMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.setField
 import io.github.twyora.douyinenhancer.utils.crypto.md5Hex
 import io.github.twyora.douyinenhancer.utils.file.MimeTypeDetector
 import io.github.twyora.douyinenhancer.utils.hook.HookTransaction
@@ -58,7 +58,7 @@ object CommentAudioHooker : YukiBaseHooker() {
 
     private fun installForceSaveImageVisibleHook(): YukiHookCreator.MemberHooker<*>.Handle? {
         // if the comment contains audio, show the save image button
-        return packageInstance.saveImageActionItem.selfClass?.resolveMethodOrNull(
+        return packageInstance.saveImageActionItem.selfClass?.resolveMethod(
             packageInstance.saveImageActionItem.isVisible()
         )?.intercept {
             val visible = proceed<Boolean>()
@@ -67,11 +67,11 @@ object CommentAudioHooker : YukiBaseHooker() {
             }
 
             // if the comment contains audio, show the save image button
-            val commentAudio = instance.getFieldOrNull(
+            val commentAudio = instance.getField(
                 packageInstance.commentLongPressItemModel.commentActionParams()
-            )?.getFieldOrNull(
+            )?.getField(
                 packageInstance.commentActionParams.comment()
-            )?.getFieldOrNull(
+            )?.getField(
                 packageInstance.comment.commentAudio()
             )?.also {
                 if (verbose) {
@@ -92,7 +92,7 @@ object CommentAudioHooker : YukiBaseHooker() {
     }
 
     private fun installAddSaveImageToWhiteListHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.commentLongPressWhiteListProvider.selfClass?.resolveMethodOrNull(
+        return packageInstance.commentLongPressWhiteListProvider.selfClass?.resolveMethod(
             packageInstance.commentLongPressWhiteListProvider.buildWhiteList()
         )?.intercept {
             @Suppress("UNCHECKED_CAST")
@@ -106,9 +106,9 @@ object CommentAudioHooker : YukiBaseHooker() {
 
             args.firstOrNull {
                 packageInstance.commentActionParams.selfClass?.isInstance(it) == true
-            }?.getFieldOrNull(
+            }?.getField(
                 packageInstance.commentActionParams.comment()
-            )?.getFieldOrNull(
+            )?.getField(
                 packageInstance.comment.commentAudio()
             )?.also {
                 if (verbose) {
@@ -127,21 +127,21 @@ object CommentAudioHooker : YukiBaseHooker() {
     }
 
     private fun installInjectAudioUrlOnSaveClickHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.saveImageActionItem.selfClass?.resolveMethodOrNull(
+        return packageInstance.saveImageActionItem.selfClass?.resolveMethod(
             packageInstance.saveImageActionItem.onClick()
         )?.intercept {
-            val comment = instance.getFieldOrNull(
+            val comment = instance.getField(
                 packageInstance.commentLongPressItemModel.commentActionParams()
-            )?.getFieldOrNull(
+            )?.getField(
                 packageInstance.commentActionParams.comment()
             ) ?: run {
-                YLog.error("$TAG: failed to get comment from save image action item")
+                YLog.error("$TAG: comment from save image action item is null")
                 return@intercept proceed()
             }
 
-            val commentAudioContent = comment.getFieldOrNull(
+            val commentAudioContent = comment.getField(
                 packageInstance.comment.commentAudio()
-            )?.getFieldOrNull<String>(
+            )?.getField<String>(
                 packageInstance.commentAudioStruct.content()
             ) ?: return@intercept proceed()
 
@@ -182,7 +182,7 @@ object CommentAudioHooker : YukiBaseHooker() {
     }
 
     private fun installSaveDownloadedAudioHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.commentImageSaveDownloadListener.selfClass?.resolveMethodOrNull(
+        return packageInstance.commentImageSaveDownloadListener.selfClass?.resolveMethod(
             packageInstance.commentImageSaveDownloadListener.onSuccessed()
         )?.intercept {
             val downloadInfo = args.firstOrNull {
@@ -192,18 +192,18 @@ object CommentAudioHooker : YukiBaseHooker() {
                 return@intercept proceed()
             }
 
-            val sourcePath = downloadInfo.invokeMethodOrNull<String>(
+            val sourcePath = downloadInfo.invokeMethod<String>(
                 packageInstance.downloadInfo.getTargetFilePath()
             ) ?: run {
-                YLog.error("$TAG: failed to get downloaded audio file path")
+                YLog.error("$TAG: downloaded audio file path is null")
                 return@intercept proceed()
             }
             val ftypeInfo = MimeTypeDetector.default.detect(sourcePath).getOrThrow()
 
-            val dlUrl = downloadInfo.getFieldOrNull<String>(
+            val dlUrl = downloadInfo.getField<String>(
                 packageInstance.downloadInfo.url()
             ) ?: run {
-                YLog.error("$TAG: failed to get download url from download info")
+                YLog.error("$TAG: download url from download info is null")
                 return@intercept proceed()
             }
             if (!ftypeInfo.mimeType.startsWith("audio/")) {
@@ -213,12 +213,12 @@ object CommentAudioHooker : YukiBaseHooker() {
 
             YLog.info("$TAG: detected audio file, MIME type: ${ftypeInfo.mimeType}")
 
-            val context = instance.getFieldOrNull(
+            val context = instance.getField(
                 packageInstance.commentImageSaveDownloadListener.listenerProviderParam()
-            )?.getFieldOrNull<Context>(
+            )?.getField<Context>(
                 packageInstance.listenerProviderParam.context()
             ) ?: run {
-                YLog.error("$TAG: unable to get Context from download listener")
+                YLog.error("$TAG: Context from download listener is null")
                 return@intercept proceed()
             }
 
@@ -229,15 +229,15 @@ object CommentAudioHooker : YukiBaseHooker() {
                     YLog.debug("$TAG: audio file name: $it")
                 }
             }
-            val targetUri = packageInstance.ugFileUtils.selfClass?.invokeStaticMethodOrNull<Uri>(
+            val targetUri = packageInstance.ugFileUtils.selfClass?.invokeStaticMethod<Uri>(
                 packageInstance.ugFileUtils.getAudioUri(),
                 context,
                 targetFileName,
                 ftypeInfo.mimeType,
                 "Music/douyin/audio",
-                instance.getFieldOrNull(
+                instance.getField(
                     packageInstance.commentImageSaveDownloadListener.listenerProviderParam()
-                )?.getFieldOrNull(
+                )?.getField(
                     packageInstance.listenerProviderParam.cert()
                 )
             )?.takeIf {
@@ -260,7 +260,7 @@ object CommentAudioHooker : YukiBaseHooker() {
                 return@intercept proceed()
             }
 
-            instance.invokeMethodOnlyQuietly(
+            instance.invokeMethodOnly(
                 packageInstance.commentImageSaveDownloadListener.notifyResult(),
                 context,
                 copyRet
@@ -276,14 +276,14 @@ object CommentAudioHooker : YukiBaseHooker() {
     }
 
     private fun injectAudioUrl(comment: Any, audioUrls: List<String>): Boolean {
-        val existingImageUrlList = comment.getFieldOrNull<List<*>>(
+        val existingImageUrlList = comment.getField<List<*>>(
             packageInstance.comment.imageList()
         )
         val imageUrlList = if (existingImageUrlList.isNullOrEmpty()) {
             val newImageUrlList = listOf(
                 packageInstance.commentImageStruct.selfClass?.createInstance()
             )
-            comment.setFieldQuietly(
+            comment.setField(
                 packageInstance.comment.imageList(),
                 newImageUrlList
             )
@@ -292,12 +292,12 @@ object CommentAudioHooker : YukiBaseHooker() {
             existingImageUrlList
         }
 
-        val existingImageUrlModel = imageUrlList.first()?.getFieldOrNull(
+        val existingImageUrlModel = imageUrlList.first()?.getField(
             packageInstance.commentImageStruct.downloadUrl()
         )
         val imageUrlModel = if (existingImageUrlModel == null) {
             val newImageUrlModel = packageInstance.urlModel.selfClass?.createInstance()
-            imageUrlList.first()?.setFieldQuietly(
+            imageUrlList.first()?.setField(
                 packageInstance.commentImageStruct.downloadUrl(),
                 newImageUrlModel
             )
@@ -306,7 +306,7 @@ object CommentAudioHooker : YukiBaseHooker() {
             existingImageUrlModel
         } ?: return false
 
-        imageUrlModel.setFieldQuietly(
+        imageUrlModel.setField(
             packageInstance.urlModel.urlList(),
             audioUrls
         )

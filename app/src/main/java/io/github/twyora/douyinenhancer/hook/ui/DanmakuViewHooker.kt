@@ -9,7 +9,7 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object DanmakuViewHooker : YukiBaseHooker() {
@@ -35,7 +35,7 @@ object DanmakuViewHooker : YukiBaseHooker() {
     }
 
     private fun installAssignDanmakuViewIdHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.danmakuView.selfClass?.resolveMethodOrNull(
+        return packageInstance.danmakuView.selfClass?.resolveMethod(
             packageInstance.danmakuView.onAttachedToWindow()
         )?.intercept {
             val result = proceed()
@@ -66,7 +66,7 @@ object DanmakuViewHooker : YukiBaseHooker() {
     }
 
     private fun installBlockDanmakuContainerVisibilityChangeHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.cleanModePresenter.selfClass?.resolveMethodOrNull(
+        return packageInstance.cleanModePresenter.selfClass?.resolveMethod(
             packageInstance.cleanModePresenter.manageViewVisibility()
         )?.intercept {
             val managedView = args.firstNotNullOfOrNull {

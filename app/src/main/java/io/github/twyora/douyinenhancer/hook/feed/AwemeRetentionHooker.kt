@@ -7,7 +7,7 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 /**
  * NOTE: This hook is intended to trigger when aweme becomes invalid,
@@ -33,7 +33,7 @@ object AwemeRetentionHooker : YukiBaseHooker() {
     private fun installBlockAwemeReviseHook(): YukiHookCreator.MemberHooker<*>.Handle? {
         // Prevents ktlint from collapsing this function into an expression;
         //  hold this rewrite until I figure out ktlint’s behavior
-        return packageInstance.combineReviseStrategyFactory.selfClass?.resolveMethodOrNull(
+        return packageInstance.combineReviseStrategyFactory.selfClass?.resolveMethod(
             packageInstance.combineReviseStrategyFactory.getStrategy()
         )?.intercept {
             val action = args.last {

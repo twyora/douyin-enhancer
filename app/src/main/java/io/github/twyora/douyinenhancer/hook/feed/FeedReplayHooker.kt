@@ -6,9 +6,9 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOnlyQuietly
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.getField
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOnly
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object FeedReplayHooker : YukiBaseHooker() {
@@ -29,7 +29,7 @@ object FeedReplayHooker : YukiBaseHooker() {
         // BaseListFragmentPanel has no member function onPlayCompleted,
         // but onVideoPlayerEvent will be called when video playback completes with a specific video event code.
         // I have no other good idea; pause the video manually here
-        packageInstance.baseListFragmentPanel.selfClass?.resolveMethodOrNull(
+        packageInstance.baseListFragmentPanel.selfClass?.resolveMethod(
             packageInstance.baseListFragmentPanel.onVideoPlayerEvent()
         )?.intercept {
             val result = proceed()
@@ -40,7 +40,7 @@ object FeedReplayHooker : YukiBaseHooker() {
                 YLog.error("$TAG: video player status not found in argument list")
                 return@intercept result
             }
-            val code = status.getFieldOrNull<Int>(
+            val code = status.getField<Int>(
                 packageInstance.videoPlayerStatus.code()
             ) ?: run {
                 YLog.error("$TAG: video player event code is null")
@@ -52,7 +52,7 @@ object FeedReplayHooker : YukiBaseHooker() {
             } else if (verbose) {
                 YLog.debug("$TAG: pause when feed playback completes")
             }
-            instance.invokeMethodOnlyQuietly(
+            instance.invokeMethodOnly(
                 packageInstance.baseListFragmentPanel.handlePause(),
                 true
             )

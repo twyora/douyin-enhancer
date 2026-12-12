@@ -6,8 +6,8 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.Reflect.getFieldOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.getField
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object CommentImageHooker : YukiBaseHooker() {
@@ -25,10 +25,10 @@ object CommentImageHooker : YukiBaseHooker() {
             return
         }
 
-        packageInstance.commentImageStruct.selfClass?.resolveMethodOrNull(
+        packageInstance.commentImageStruct.selfClass?.resolveMethod(
             packageInstance.commentImageStruct.getDownloadUrl()
         )?.intercept {
-            val originUrl = instance.getFieldOrNull(
+            val originUrl = instance.getField(
                 packageInstance.commentImageStruct.originUrl()
             )?.also {
                 if (verbose) {

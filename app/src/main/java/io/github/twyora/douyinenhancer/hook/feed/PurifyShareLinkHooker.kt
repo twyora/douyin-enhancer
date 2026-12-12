@@ -7,8 +7,8 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.setFieldQuietly
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.setField
 
 /**
  * This hook purifies the copied feed share link.
@@ -30,7 +30,7 @@ object PurifyShareLinkHooker : YukiBaseHooker() {
     }
 
     private fun installPurifyShareLinkHook(): YukiHookCreator.MemberHooker<*>.Handle? {
-        return packageInstance.shareLinkHelper.selfClass?.resolveMethodOrNull(
+        return packageInstance.shareLinkHelper.selfClass?.resolveMethod(
             packageInstance.shareLinkHelper.copyLink()
         )?.intercept {
             val config = args.firstOrNull {
@@ -42,11 +42,11 @@ object PurifyShareLinkHooker : YukiBaseHooker() {
 
             YLog.info("$TAG: purifying share link")
             // Keep the copied text limited to the link itself.
-            config.setFieldQuietly(
+            config.setField(
                 packageInstance.shareLinkConfig.tips(),
                 "%s"
             )
-            config.setFieldQuietly(
+            config.setField(
                 packageInstance.shareLinkConfig.tail(),
                 ""
             )

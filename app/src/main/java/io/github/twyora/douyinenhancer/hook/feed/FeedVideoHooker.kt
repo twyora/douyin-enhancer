@@ -6,8 +6,8 @@ import com.highcapable.yukihookapi.hook.log.YLog
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethodOrNull
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.invokeMethod
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object FeedVideoHooker : YukiBaseHooker() {
@@ -25,7 +25,7 @@ object FeedVideoHooker : YukiBaseHooker() {
             return
         }
 
-        packageInstance.miscDownloadAddrUtil.selfClass?.resolveMethodOrNull(
+        packageInstance.miscDownloadAddrUtil.selfClass?.resolveMethod(
             packageInstance.miscDownloadAddrUtil.getSuffixSceneDownloadAddr()
         )?.intercept {
             val aweme = args.firstOrNull {
@@ -35,9 +35,9 @@ object FeedVideoHooker : YukiBaseHooker() {
                 return@intercept proceed()
             }
 
-            aweme.invokeMethodOrNull(
+            aweme.invokeMethod(
                 packageInstance.aweme.getVideo()
-            )?.invokeMethodOrNull(
+            )?.invokeMethod(
                 packageInstance.video.getPlayAddr()
             )?.also {
                 if (verbose) {

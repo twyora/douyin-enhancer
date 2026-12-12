@@ -8,7 +8,7 @@ import com.highcapable.yukihookapi.hook.param.HookChain
 import io.github.twyora.douyinenhancer.config.ConfigManager
 import io.github.twyora.douyinenhancer.hook.DouyinPackage
 import io.github.twyora.douyinenhancer.hook.HookOnMainProcess
-import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethodOrNull
+import io.github.twyora.douyinenhancer.utils.Reflect.resolveMethod
 
 @HookOnMainProcess
 object HomeBottomTabHooker : YukiBaseHooker() {
@@ -54,8 +54,10 @@ object HomeBottomTabHooker : YukiBaseHooker() {
         installRemoveBottomTabItemsDefaultHook()
     }
 
-    private fun installRemoveBottomTabItemsRemoteHook(): YukiHookCreator.MemberHooker<*>.Handle? =
-        packageInstance.homeTabDataSourceServer.selfClass?.resolveMethodOrNull(
+    private fun installRemoveBottomTabItemsRemoteHook(): YukiHookCreator.MemberHooker<*>.Handle? {
+        // Prevents ktlint from collapsing this function into an expression;
+        //  hold this rewrite until I figure out ktlint’s behavior
+        return packageInstance.homeTabDataSourceServer.selfClass?.resolveMethod(
             packageInstance.homeTabDataSourceServer.getShowingBottomTabIds()
         )?.intercept {
             run(pruneBottomTabIds)
@@ -64,9 +66,12 @@ object HomeBottomTabHooker : YukiBaseHooker() {
                 YLog.error("$TAG: failed to remove blocklisted ids from bottom tab", throwable)
             }
         }
+    }
 
-    private fun installRemoveBottomTabItemsDefaultHook(): YukiHookCreator.MemberHooker<*>.Handle? =
-        packageInstance.homeTabDataSourceDefault.selfClass?.resolveMethodOrNull(
+    private fun installRemoveBottomTabItemsDefaultHook(): YukiHookCreator.MemberHooker<*>.Handle? {
+        // Prevents ktlint from collapsing this function into an expression;
+        //  hold this rewrite until I figure out ktlint’s behavior
+        return packageInstance.homeTabDataSourceDefault.selfClass?.resolveMethod(
             packageInstance.homeTabDataSourceDefault.getShowingBottomTabIds()
         )?.intercept {
             run(pruneBottomTabIds)
@@ -75,4 +80,5 @@ object HomeBottomTabHooker : YukiBaseHooker() {
                 YLog.error("$TAG: failed to remove blocklisted ids from default bottom tab", throwable)
             }
         }
+    }
 }
